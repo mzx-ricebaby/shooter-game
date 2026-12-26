@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SHOOTER ARENA · 浏览器 3D 射击竞技场</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='34' fill='none' stroke='%232dd9ff' stroke-width='9'/><circle cx='50' cy='50' r='7' fill='%23ffd166'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="vignette"></div>
+  <div id="hurtFlash"></div>
+
+  <div id="crosshair" aria-hidden="true">
+    <span class="ch t"></span><span class="ch b"></span>
+    <span class="ch l"></span><span class="ch r"></span>
+    <span class="ch dot"></span>
+  </div>
+  <div id="hitmarker" aria-hidden="true"></div>
+
+  <div id="topbar">
+    <div class="score me">
+      <span class="who">你</span>
+      <span class="num" id="topMyKills">0</span>
+    </div>
+    <div class="timer" id="timer">03:00</div>
+    <div class="score foe">
+      <span class="num" id="topBotKills">0</span>
+      <span class="who" id="topBotName">对手</span>
+    </div>
+  </div>
+  <div id="goalHint">先拿到 20 杀获胜</div>
+
+  <div id="minimapWrap">
+    <canvas id="minimap" width="168" height="168"></canvas>
+  </div>
+  <div id="killfeed"></div>
+
+  <div id="healthBox">
+    <div class="hp-label">生命</div>
+    <div class="hp-bar"><div id="healthFill"></div></div>
+    <div id="healthNum">100</div>
+  </div>
+
+  <div id="weaponBox">
+    <div class="wb-left">
+      <div id="weaponName">突击步枪</div>
+      <div id="weaponSlots">
+        <span data-i="0" class="active">1 步枪</span>
+        <span data-i="1">2 霰弹</span>
+        <span data-i="2">3 狙击</span>
+      </div>
+    </div>
+    <div class="wb-right">
+      <div id="ammo"><span id="ammoMag">30</span><span class="sep">/</span><span class="reserve">∞</span></div>
+      <div id="reloadHint" class="hidden">换弹中…</div>
+    </div>
+  </div>
+
+  <div id="deathMsg" class="hidden"></div>
+
+  <div id="hint">WASD 移动 · Shift 冲刺 · 空格 跳跃 · 鼠标射击 · R 换弹 · 1/2/3 切枪 · Esc 暂停</div>
+</div>
+
+<div id="overlay" class="overlay">
+  <div class="card" id="ovCard"></div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
