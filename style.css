@@ -61,6 +61,82 @@ html, body {
   transition: opacity 0.08s linear;
 }
 
+
+/* Sniper scope overlay */
+#scopeOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+#scopeOverlay.hidden { display: none !important; }
+.scope-mask {
+  position: absolute;
+  width: 84vmin;
+  height: 84vmin;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 200vmax #01030a,
+    inset 0 0 70px 22px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 3px rgba(140, 205, 255, 0.32),
+    inset 0 0 24px 3px rgba(110, 185, 255, 0.16);
+}
+.scope-reticle {
+  position: absolute;
+  width: 84vmin;
+  height: 84vmin;
+}
+.scope-reticle .h,
+.scope-reticle .v {
+  position: absolute;
+  background: rgba(4, 6, 10, 0.92);
+  box-shadow: 0 0 1px rgba(255, 255, 255, 0.3);
+}
+.scope-reticle .h {
+  left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px;
+  background: linear-gradient(to right,
+    rgba(4, 6, 10, 0.92) 0,
+    rgba(4, 6, 10, 0.92) calc(50% - 34px),
+    transparent calc(50% - 34px),
+    transparent calc(50% + 34px),
+    rgba(4, 6, 10, 0.92) calc(50% + 34px),
+    rgba(4, 6, 10, 0.92) 100%);
+}
+.scope-reticle .v {
+  top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px;
+  background: linear-gradient(to bottom,
+    rgba(4, 6, 10, 0.92) 0,
+    rgba(4, 6, 10, 0.92) calc(50% - 34px),
+    transparent calc(50% - 34px),
+    transparent calc(50% + 34px),
+    rgba(4, 6, 10, 0.92) calc(50% + 34px),
+    rgba(4, 6, 10, 0.92) 100%);
+}
+.scope-reticle .dot {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 4px; height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #ff5470;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.65), 0 0 6px rgba(255, 84, 112, 0.8);
+}
+.scope-reticle .tick {
+  position: absolute;
+  left: 50%;
+  width: 14px;
+  height: 2px;
+  margin-left: -7px;
+  background: rgba(4, 6, 10, 0.9);
+}
+.scope-reticle .tick.a { top: calc(50% + 50px); }
+.scope-reticle .tick.b { top: calc(50% + 100px); }
+.scope-reticle .tick.c { top: calc(50% - 50px); }
+
 /* Crosshair */
 #crosshair {
   position: absolute;

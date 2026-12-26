@@ -86,17 +86,20 @@
     {
       id: 'rifle', name: '突击步枪', auto: true, rate: 0.105,
       damage: 18, spread: 0.011, moveSpread: 0.018, pellets: 1,
-      magSize: 30, reloadTime: 1.6, range: 90, kick: 0.011
+      magSize: 30, reloadTime: 1.6, range: 90, kick: 0.011,
+      aimFov: 50, aimSpread: 0.5, aimSpeed: 0.6, aimPos: [0, -0.122, -0.42]
     },
     {
       id: 'shotgun', name: '霰弹枪', auto: false, rate: 0.85,
       damage: 11, spread: 0.085, moveSpread: 0.01, pellets: 8,
-      magSize: 6, reloadTime: 2.1, range: 30, kick: 0.05
+      magSize: 6, reloadTime: 2.1, range: 30, kick: 0.05,
+      aimFov: 62, aimSpread: 0.72, aimSpeed: 0.68, aimPos: [0.02, -0.128, -0.44]
     },
     {
       id: 'sniper', name: '狙击枪', auto: false, rate: 1.25,
       damage: 85, spread: 0.002, moveSpread: 0.03, pellets: 1,
-      magSize: 5, reloadTime: 2.5, range: 150, kick: 0.075
+      magSize: 5, reloadTime: 2.5, range: 150, kick: 0.075,
+      aimFov: 20, aimSpread: 0.06, aimSpeed: 0.45, aimPos: [0, -0.118, -0.38]
     }
   ];
 
@@ -109,6 +112,7 @@
   ];
 
   var WORLD_UP = new THREE.Vector3(0, 1, 0);
+  var BASE_FOV = 78;
 
   // ============================================================
   // 渲染器 / 场景 / 相机
@@ -131,7 +135,7 @@
   scene.background = new THREE.Color(0x05070d);
   scene.fog = new THREE.Fog(0x05070d, 46, 110);
 
-  var camera = new THREE.PerspectiveCamera(78, window.innerWidth / window.innerHeight, 0.05, 260);
+  var camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.05, 260);
   camera.rotation.order = 'YXZ';
   scene.add(camera);
 
@@ -468,6 +472,9 @@
     return { ammo: w.magSize, cooldown: 0, reloading: false, reloadT: 0 };
   });
   var curWeapon = 0;
+  var aiming = false;
+  var aimT = 0;
+  var scopeShown = false;
 
   var game = {
     state: 'menu', // menu | playing | paused | over
@@ -497,9 +504,9 @@
 
   function buildGun(kind) {
     var g = new THREE.Group();
-    var bodyMat = new THREE.MeshStandardMaterial({ color: 0x1d2638, roughness: 0.45, metalness: 0.65 });
+    var bodyMat = new THREE.MeshStandardMaterial({ color: 0x222c40, roughness: 0.58, metalness: 0.45 });
     var darkMat = new THREE.MeshStandardMaterial({ color: 0x0f1420, roughness: 0.55, metalness: 0.5 });
-    var accentMat = new THREE.MeshBasicMaterial({ color: 0x19a9cc });
+    var accentMat = new THREE.MeshBasicMaterial({ color: 0x1493b3 });
     var muzzlePos, basePos;
 
     if (kind === 'rifle') {
@@ -544,6 +551,7 @@
   var gunModels = WEAPONS.map(function (w) {
     var model = buildGun(w.id);
     model.group.visible = false;
+    model.aimPos = new THREE.Vector3(w.aimPos[0], w.aimPos[1], w.aimPos[2]);
     gunRoot.add(model.group);
     return model;
   });
@@ -915,6 +923,7 @@
     crosshair: $('crosshair'),
     hitmarker: $('hitmarker'),
     hurtFlash: $('hurtFlash'),
+    scopeOverlay: $('scopeOverlay'),
     topMyKills: $('topMyKills'),
     topBotKills: $('topBotKills'),
     topBotName: $('topBotName'),
@@ -1119,13 +1128,14 @@
     keys = {};
     mouseDown = false;
     fireQueued = false;
+    aiming = false;
   });
 
   document.addEventListener('mousemove', function (e) {
     if (game.state !== 'playing') return;
     if (document.pointerLockElement !== canvas) return;
     if (!player.alive) return;
-    var s = 0.0021 * game.sens;
+    var s = 0.0021 * game.sens * (camera.fov / BASE_FOV);
     player.yaw -= e.movementX * s;
     player.pitch -= e.movementY * s;
     player.pitch = clamp(player.pitch, -1.45, 1.45);
@@ -1136,6 +1146,8 @@
       if (e.button === 0) {
         mouseDown = true;
         if (!WEAPONS[curWeapon].auto) fireQueued = true;
+      } else if (e.button === 2) {
+        aiming = true;
       }
       e.preventDefault();
     }
@@ -1145,6 +1157,8 @@
     if (e.button === 0) {
       mouseDown = false;
       fireQueued = false;
+    } else if (e.button === 2) {
+      aiming = false;
     }
   });
 
@@ -1198,7 +1212,7 @@
     return '' +
       '<div class="controls-grid">' +
       '  <div class="row"><span>移动</span><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>' +
-      '  <div class="row"><span>瞄准 / 射击</span><span><kbd>鼠标</kbd></span></div>' +
+      '  <div class="row"><span>射击 / 开镜</span><span><kbd>左键</kbd> <kbd>右键</kbd></span></div>' +
       '  <div class="row"><span>冲刺</span><span><kbd>Shift</kbd></span></div>' +
       '  <div class="row"><span>跳跃</span><span><kbd>空格</kbd></span></div>' +
       '  <div class="row"><span>换弹</span><span><kbd>R</kbd></span></div>' +
@@ -1318,6 +1332,18 @@
   // ============================================================
   // 比赛流程
   // ============================================================
+  function resetAim() {
+    aiming = false;
+    aimT = 0;
+    scopeShown = false;
+    ui.scopeOverlay.classList.add('hidden');
+    ui.scopeOverlay.style.opacity = '0';
+    if (Math.abs(camera.fov - BASE_FOV) > 0.01) {
+      camera.fov = BASE_FOV;
+      camera.updateProjectionMatrix();
+    }
+  }
+
   function spawnPlayer(initial) {
     // 选一个离敌人最远的出生点
     var best = SPAWNS[0];
@@ -1393,6 +1419,7 @@
     syncHUD();
     drawMinimap();
 
+    resetAim();
     game.state = 'playing';
     pendingResume = false;
     requestLock();
@@ -1405,10 +1432,12 @@
     keys = {};
     mouseDown = false;
     fireQueued = false;
+    aiming = false;
   }
 
   function pauseGame() {
     if (game.state !== 'playing') return;
+    resetAim();
     game.state = 'paused';
     keys = {};
     mouseDown = false;
@@ -1434,8 +1463,10 @@
     mouseDown = false;
     fireQueued = false;
     pendingResume = false;
+    resetAim();
     player.alive = true;
     player.hp = player.maxHp;
+    ui.crosshair.style.display = '';
     ui.deathMsg.classList.add('hidden');
     bots.forEach(function (b) {
       b.kills = 0;
@@ -1460,6 +1491,7 @@
     else result = player.kills > topBot.kills ? 'win' : (player.kills < topBot.kills ? 'lose' : 'tie');
 
     game.state = 'over';
+    resetAim();
     keys = {};
     mouseDown = false;
     fireQueued = false;
@@ -1521,12 +1553,14 @@
     st.cooldown = w.rate;
 
     var moving = Math.hypot(player.vel.x, player.vel.z) > 1.6;
-    var spread = w.spread + (moving ? w.moveSpread : 0) + player.spreadKick * 0.014;
+    var spreadMul = 1 + (w.aimSpread - 1) * aimT;
+    var spread = (w.spread + (moving ? w.moveSpread : 0) + player.spreadKick * 0.014) * spreadMul;
+    var kick = w.kick * (1 - 0.28 * aimT);
 
-    player.spreadKick = Math.min(1.6, player.spreadKick + (w.id === 'rifle' ? 0.3 : 0.55));
-    player.recoilPitch += w.kick;
-    player.recoilYaw += (Math.random() - 0.5) * w.kick * 0.7;
-    player.pitch = clamp(player.pitch + w.kick * 0.22, -1.45, 1.45);
+    player.spreadKick = Math.min(1.6, player.spreadKick + (w.id === 'rifle' ? 0.3 : 0.55) * (1 - 0.4 * aimT));
+    player.recoilPitch += kick;
+    player.recoilYaw += (Math.random() - 0.5) * kick * 0.7;
+    player.pitch = clamp(player.pitch + kick * 0.22, -1.45, 1.45);
 
     gunKick = 1;
     triggerMuzzleFlash();
@@ -1647,6 +1681,7 @@
         addKillFeed(source.name + ' <b>击杀</b> <span class="youName">你</span>', 'bot');
       }
       // 隐藏枪械与准星
+      aiming = false;
       gunRoot.visible = false;
       ui.crosshair.style.display = 'none';
       var topBot = getTopBot();
@@ -1826,7 +1861,8 @@
     if (keys['KeyA'] || keys['ArrowLeft']) r -= 1;
     var moving = f !== 0 || r !== 0;
     var sprint = (keys['ShiftLeft'] || keys['ShiftRight']) && f > 0;
-    var speed = moving ? (sprint ? 8.8 : 6.2) : 0;
+    var aimSpeedMul = 1 - (1 - WEAPONS[curWeapon].aimSpeed) * aimT;
+    var speed = moving ? (sprint ? 8.8 : 6.2) * aimSpeedMul : 0;
     var len = Math.hypot(f, r) || 1;
     f /= len; r /= len;
 
@@ -1910,6 +1946,34 @@
     }
   }
 
+  function updateAim(dt) {
+    var w = WEAPONS[curWeapon];
+    var canAim = aiming && player.alive && game.state === 'playing';
+    var target = canAim ? 1 : 0;
+    aimT += (target - aimT) * (1 - Math.exp(-15 * dt));
+    if (Math.abs(target - aimT) < 0.003) aimT = target;
+
+    // 视野缩放
+    var fov = BASE_FOV + (w.aimFov - BASE_FOV) * aimT;
+    if (Math.abs(camera.fov - fov) > 0.01) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+
+    // 狙击镜遮罩
+    var wantScope = curWeapon === 2 && aimT > 0.32 && player.alive && game.state === 'playing';
+    if (wantScope !== scopeShown) {
+      scopeShown = wantScope;
+      if (wantScope) ui.scopeOverlay.classList.remove('hidden');
+      else ui.scopeOverlay.classList.add('hidden');
+    }
+    if (scopeShown) {
+      ui.scopeOverlay.style.opacity = clamp((aimT - 0.32) / 0.55, 0, 1).toFixed(2);
+    } else {
+      ui.scopeOverlay.style.opacity = '0';
+    }
+  }
+
   function updateCamera(dt) {
     // 视角
     camera.position.set(
@@ -1921,23 +1985,29 @@
     camera.rotation.y = player.yaw + player.recoilYaw;
     camera.rotation.z = 0;
 
-    // 枪械动画
-    gunRoot.visible = player.alive && game.state !== 'menu';
+    // 枪械动画（开镜时收枪，狙击镜遮罩下隐藏枪械）
+    gunRoot.visible = player.alive && game.state !== 'menu' && !scopeShown;
     if (player.alive && game.state === 'playing') {
       var model = gunModels[curWeapon];
       gunKick *= Math.exp(-11 * dt);
       reloadBlend += ((weaponState[curWeapon].reloading ? 1 : 0) - reloadBlend) * (1 - Math.exp(-10 * dt));
       switchBlend *= Math.exp(-9 * dt);
 
-      var bx = Math.sin(player.bobT) * 0.009;
-      var by = Math.abs(Math.cos(player.bobT)) * 0.009;
+      var bobScale = 1 - 0.85 * aimT;
+      var bx = Math.sin(player.bobT) * 0.009 * bobScale;
+      var by = Math.abs(Math.cos(player.bobT)) * 0.009 * bobScale;
+
+      var ax = model.basePos.x + (model.aimPos.x - model.basePos.x) * aimT;
+      var ay = model.basePos.y + (model.aimPos.y - model.basePos.y) * aimT;
+      var az = model.basePos.z + (model.aimPos.z - model.basePos.z) * aimT;
+
       gunRoot.position.set(
-        model.basePos.x + bx,
-        model.basePos.y - by - reloadBlend * 0.16 - switchBlend * 0.22,
-        model.basePos.z + gunKick * 0.085
+        ax + bx,
+        ay - by - reloadBlend * 0.16 - switchBlend * 0.22,
+        az + gunKick * 0.085 * (1 - 0.35 * aimT)
       );
       gunRoot.rotation.set(
-        -reloadBlend * 0.55 - switchBlend * 0.35 - gunKick * 0.05,
+        -reloadBlend * 0.55 - switchBlend * 0.35 - gunKick * 0.05 * (1 - 0.4 * aimT),
         reloadBlend * 0.2,
         reloadBlend * 0.35
       );
@@ -1948,9 +2018,11 @@
   function updateCrosshair() {
     var w = WEAPONS[curWeapon];
     var moving = Math.hypot(player.vel.x, player.vel.z) > 1.6;
-    var gap = 5 + player.spreadKick * 10 + (moving ? 4 : 0) + (player.onGround ? 0 : 4);
-    gap += w.spread * 120;
+    var gap = 5 + player.spreadKick * 10 * (1 - 0.4 * aimT) + (moving ? 4 : 0) + (player.onGround ? 0 : 4);
+    gap += w.spread * 120 * (1 - 0.5 * aimT);
+    gap *= (1 - 0.55 * aimT);
     ui.crosshair.style.setProperty('--gap', gap.toFixed(1) + 'px');
+    ui.crosshair.style.display = (player.alive && !scopeShown) ? '' : 'none';
     // 命中标记衰减
     if (hitmarkerTimer > 0) {
       hitmarkerTimer -= 1 / 60;
@@ -2019,6 +2091,7 @@
       updatePlayer(dt);
       updateWeapons(dt);
       updateBots(dt);
+      updateAim(dt);
       updateCamera(dt);
       updateBotVisuals(dt);
       updateCrosshair();
@@ -2055,6 +2128,7 @@
     game: game,
     player: player,
     bots: bots,
+    camera: camera,
     startMatch: startMatch
   };
 })();
