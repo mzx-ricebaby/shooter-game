@@ -353,53 +353,57 @@
   });
 
   // ============================================================
-  // 血包（可重复使用的回复道具：500 耐久，3 秒准备后每秒回复 30 血）
+  // 血包（5 个刷新点：地图四角 + 中心区域；红色圆盘标记，500 耐久，3 秒准备后每秒回复 30 血）
   // ============================================================
   var MEDKIT_SPOTS = [
-    [0, 9], [0, -9], [-14, 14], [14, -14]
+    [-26, 26], [26, 26], [-26, -26], [26, -26], [0, 6]
   ];
   var medkits = [];
   var medkitBoxMat = new THREE.MeshStandardMaterial({
     color: 0x1b6b4c, emissive: 0x0b3a29, roughness: 0.5, metalness: 0.3
   });
   var medkitCrossMat = new THREE.MeshBasicMaterial({ color: 0x7dffb0 });
+  var medkitDiscMat = new THREE.MeshBasicMaterial({
+    color: 0xff3b5c, transparent: true, opacity: 0.5,
+    side: THREE.DoubleSide, depthWrite: false
+  });
 
   function createMedkit(x, z) {
     var group = new THREE.Group();
+
+    // 红色圆盘：标记血包刷新点，血包耗尽后圆盘仍保留
+    var disc = new THREE.Mesh(new THREE.CircleGeometry(1.15, 40), medkitDiscMat.clone());
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.025;
+    group.add(disc);
+
+    // 血包模型：刷新时出现在圆盘上，耗尽后隐藏
+    var model = new THREE.Group();
     var box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.9), medkitBoxMat);
-    box.position.y = 0.45;
-    group.add(box);
+    box.position.y = 0.30;
+    model.add(box);
 
     var crossV = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.04), medkitCrossMat);
-    crossV.position.set(0, 0.46, 0.47);
-    group.add(crossV);
+    crossV.position.set(0, 0.31, 0.47);
+    model.add(crossV);
     var crossH = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.04), medkitCrossMat);
-    crossH.position.set(0, 0.46, 0.47);
-    group.add(crossH);
+    crossH.position.set(0, 0.31, 0.47);
+    model.add(crossH);
     var topV = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.42), medkitCrossMat);
-    topV.position.set(0, 0.735, 0);
-    group.add(topV);
+    topV.position.set(0, 0.585, 0);
+    model.add(topV);
     var topH = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.02, 0.12), medkitCrossMat);
-    topH.position.set(0, 0.735, 0);
-    group.add(topH);
-
-    var ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.88, 1.02, 32),
-      new THREE.MeshBasicMaterial({
-        color: 0x5dff8f, transparent: true, opacity: 0.38,
-        side: THREE.DoubleSide, depthWrite: false
-      })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.03;
-    group.add(ring);
+    topH.position.set(0, 0.585, 0);
+    model.add(topH);
+    group.add(model);
 
     group.position.set(x, 0, z);
     scene.add(group);
     var medkit = {
       pos: new THREE.Vector3(x, 0, z),
       group: group,
-      ring: ring,
+      model: model,
+      disc: disc,
       durability: MEDKIT_MAX_DURABILITY,
       maxDurability: MEDKIT_MAX_DURABILITY,
       active: true,
@@ -419,6 +423,8 @@
       m.chargeT = 0;
       m.respawnT = 0;
       m.group.visible = true;
+      m.model.visible = true;
+      m.disc.visible = true;
     }
   }
 
@@ -440,12 +446,15 @@
           m.active = true;
           m.chargeT = 0;
           m.group.visible = true;
+          m.disc.visible = true;
+          m.model.visible = true;
         } else {
-          m.group.visible = false;
+          m.disc.visible = true;
+          m.model.visible = false;
           continue;
         }
       }
-      m.ring.material.opacity = 0.28 + 0.16 * Math.sin(game.clockTime * 4 + i);
+      m.disc.material.opacity = 0.42 + 0.16 * Math.sin(game.clockTime * 4 + i);
       var dx = player.pos.x - m.pos.x;
       var dz = player.pos.z - m.pos.z;
       var inRange = player.alive && Math.hypot(dx, dz) <= MEDKIT_RADIUS;
@@ -463,7 +472,8 @@
             m.active = false;
             m.chargeT = 0;
             m.respawnT = MEDKIT_RESPAWN_TIME;
-            m.group.visible = false;
+            m.model.visible = false;
+            m.disc.visible = true;
             hint = '';
           }
         } else {
