@@ -42,6 +42,14 @@
   var RESPAWN_SPEED_MUL = 3;
   var MATCH_TIME = 180;     // 秒
   var BOT_TURN_RATE = Math.PI / 2; // 敌方转向速度：180°/2 秒 = 90°/秒（弧度/秒）
+  // 敌方开火条件：目标需在正面 ±60° 范围内才会被发现/转向；转向对准（正对玩家）后才能开火
+  var BOT_FIRE_HALF_ANGLE = Math.PI / 3;
+  var BOT_FIRE_FRONT_COS = Math.cos(BOT_FIRE_HALF_ANGLE);
+  // 脚步声：敌方看不到 60° 外的玩家，但能听到脚步声并以 30°/秒 转向声源
+  var BOT_HEAR_RATE = Math.PI / 6; // 30°/秒
+  var BOT_HEAR_RANGE = 30;         // 可听到脚步声的距离
+  var PLAYER_SNEAK_SPEED_MUL = 0.45; // 静步速度：降低 55%
+  var PLAYER_STEP_NOISE_TIME = 0.5;  // 每次脚步声可被听到的持续时间（秒）
   var BOT_COUNT = 5;
   var BASE_FOV = 78;        // 基础垂直视野
 
@@ -657,6 +665,7 @@
     spreadKick: 0,
     bobT: 0,
     stepDist: 0,
+    noiseT: 0,
     eyeH: EYE_HEIGHT,
     bobOffset: 0
   };
@@ -1496,7 +1505,7 @@
       '<div class="controls-grid">' +
       '  <div class="row"><span>移动</span><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>' +
       '  <div class="row"><span>射击 / 开镜</span><span><kbd>左键</kbd> <kbd>右键</kbd></span></div>' +
-      '  <div class="row"><span>冲刺</span><span><kbd>Shift</kbd></span></div>' +
+      '  <div class="row"><span>静步（消除脚步声）</span><span><kbd>Shift</kbd></span></div>' +
       '  <div class="row"><span>跳跃</span><span><kbd>空格</kbd></span></div>' +
       '  <div class="row"><span>换弹</span><span><kbd>R</kbd></span></div>' +
       '  <div class="row"><span>切换武器</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></div>' +
@@ -1705,6 +1714,7 @@
     player.bobT = 0;
     player.eyeH = EYE_HEIGHT;
     player.lastHurt = -99;
+    player.noiseT = 0;
     // 复活时自动补满所有武器弹匣，并取消进行中的换弹
     if (!initial) {
       weaponState.forEach(function (st, i) {
@@ -2093,6 +2103,24 @@
     syncHUD();
   }
 
+  function botFacingPlayer(bot) {
+    var toX = player.pos.x - bot.pos.x;
+    var toZ = player.pos.z - bot.pos.z;
+    var toLen = Math.hypot(toX, toZ) || 1;
+    var fx = Math.sin(bot.yaw), fz = Math.cos(bot.yaw);
+    return (toX * fx + toZ * fz) / toLen >= BOT_FIRE_FRONT_COS;
+  }
+
+  // 是否已正对玩家：朝向误差 0.15 弧度（约 8.6°）以内视为正对，正对后才允许开火
+  var BOT_AIM_COS = Math.cos(0.15);
+  function botAimedAtPlayer(bot) {
+    var toX = player.pos.x - bot.pos.x;
+    var toZ = player.pos.z - bot.pos.z;
+    var toLen = Math.hypot(toX, toZ) || 1;
+    var fx = Math.sin(bot.yaw), fz = Math.cos(bot.yaw);
+    return (toX * fx + toZ * fz) / toLen >= BOT_AIM_COS;
+  }
+
   function botShoot(bot, dist) {
     var diff = DIFFICULTIES[game.difficulty];
     var from = new THREE.Vector3(bot.pos.x, 1.38, bot.pos.z);
@@ -2101,6 +2129,13 @@
     from.z += fz * 0.6 - fx * 0.28;
 
     var target = new THREE.Vector3(player.pos.x, player.pos.y + 1.35, player.pos.z);
+    // 只能从正面开枪：目标位于侧方/背后（超出正面扇区）时不能开火
+    var toX = player.pos.x - bot.pos.x;
+    var toZ = player.pos.z - bot.pos.z;
+    var toLen = Math.hypot(toX, toZ) || 1;
+    if ((toX * fx + toZ * fz) / toLen < BOT_AIM_COS) {
+      return false;
+    }
     var errSpan = (0.5 + dist * 0.05) * diff.spreadMul;
     target.x += (Math.random() - 0.5) * errSpan * 2;
     target.z += (Math.random() - 0.5) * errSpan * 2;
@@ -2131,6 +2166,7 @@
         damagePlayer(dmg, bot);
       }
     }
+    return true;
   }
 
   function botMove(bot, dx, dz, speed, dt) {
@@ -2161,10 +2197,14 @@
       var hits = raycaster.intersectObjects(worldTargets, false);
       los = hits.length === 0;
     }
+    // 只有玩家位于正面 ±60° 范围内时才算“发现”：先转向，正对后才开火
+    var facingPlayer = botFacingPlayer(bot);
     var wasLos = bot.los;
-    bot.los = los;
+    bot.los = los && facingPlayer;
+    // 脚步声：60° 外看不到玩家，但在听觉范围内能听到脚步并以 30°/秒 转向声源
+    var hearing = playerVisible && player.noiseT > 0 && dist < BOT_HEAR_RANGE;
 
-    if (los && playerVisible && dist < diff.range) {
+    if (bot.los && playerVisible && dist < diff.range) {
       // ---- 交火状态 ----
       // 刚发现目标时按难度给出反应延迟
       if (!wasLos) bot.fireT = diff.react;
@@ -2181,9 +2221,12 @@
           bot.burstT = 0.13;
         }
       } else if (bot.fireT <= 0) {
-        bot.burstLeft = Math.max(1, Math.round(3 * diff.burstMul));
-        bot.burstT = 0.05;
-        bot.fireT = rand(0.75, 1.4) * diff.fireMul;
+        // 正对玩家后才开始新一轮扫射
+        if (botAimedAtPlayer(bot)) {
+          bot.burstLeft = Math.max(1, Math.round(3 * diff.burstMul));
+          bot.burstT = 0.05;
+          bot.fireT = rand(0.75, 1.4) * diff.fireMul;
+        }
       }
 
       // 开火（扫射）期间敌方必须站定，不进行位移；非开火时照常走位
@@ -2205,15 +2248,20 @@
       }
     } else {
       // ---- 游走状态 ----
-      bot.stateT -= dt;
-      var tdx = bot.target.x - bot.pos.x;
-      var tdz = bot.target.z - bot.pos.z;
-      var tdist = Math.hypot(tdx, tdz);
-      if (tdist < 1.1 || bot.stateT <= 0) {
-        pickRoamTarget(bot);
+      if (hearing) {
+        // 听到脚步声：停下脚步，朝声源方向以 30°/秒 转向
+        bot.yaw = turnToward(bot.yaw, Math.atan2(dx, dz), BOT_HEAR_RATE * dt);
       } else {
-        bot.yaw = turnToward(bot.yaw, Math.atan2(tdx, tdz), BOT_TURN_RATE * dt);
-        botMove(bot, tdx, tdz, 3.3 * diff.speedMul, dt);
+        bot.stateT -= dt;
+        var tdx = bot.target.x - bot.pos.x;
+        var tdz = bot.target.z - bot.pos.z;
+        var tdist = Math.hypot(tdx, tdz);
+        if (tdist < 1.1 || bot.stateT <= 0) {
+          pickRoamTarget(bot);
+        } else {
+          bot.yaw = turnToward(bot.yaw, Math.atan2(tdx, tdz), BOT_TURN_RATE * dt);
+          botMove(bot, tdx, tdz, 3.3 * diff.speedMul, dt);
+        }
       }
       bot.burstLeft = 0;
       if (bot.fireT > 0.5) bot.fireT = 0.5;
@@ -2270,10 +2318,11 @@
     if (keys['KeyD'] || keys['ArrowRight']) r += 1;
     if (keys['KeyA'] || keys['ArrowLeft']) r -= 1;
     var moving = f !== 0 || r !== 0;
-    var sprint = (keys['ShiftLeft'] || keys['ShiftRight']) && f > 0;
+    // Shift 静步：消除脚步声，但移动速度降低 55%
+    var sneak = !!(keys['ShiftLeft'] || keys['ShiftRight']);
     var aimSpeedMul = 1 - (1 - WEAPONS[curWeapon].aimSpeed) * aimT;
     var respawnSpeedMul = player.respawnProtect ? RESPAWN_SPEED_MUL : 1;
-    var speed = moving ? (sprint ? 8.8 : 6.2) * aimSpeedMul * respawnSpeedMul : 0;
+    var speed = moving ? 6.2 * (sneak ? PLAYER_SNEAK_SPEED_MUL : 1) * aimSpeedMul * respawnSpeedMul : 0;
     var len = Math.hypot(f, r) || 1;
     f /= len; r /= len;
 
@@ -2305,15 +2354,22 @@
     }
 
     // 头部晃动 + 脚步声
+    if (player.noiseT > 0) player.noiseT = Math.max(0, player.noiseT - dt);
     var spd = Math.hypot(player.vel.x, player.vel.z);
     if (player.onGround && spd > 1.2) {
       player.bobT += dt * spd * 1.45;
-      player.stepDist += spd * dt;
-      if (player.stepDist > (sprint ? 3.1 : 2.5)) {
+      if (!sneak) {
+        player.stepDist += spd * dt;
+        if (player.stepDist > 2.5) {
+          player.stepDist = 0;
+          AudioSys.step();
+          player.noiseT = PLAYER_STEP_NOISE_TIME;
+        }
+      } else {
+        // 静步：不产生脚步声，也不会发出可被敌方听到的声音
         player.stepDist = 0;
-        AudioSys.step();
       }
-      player.bobOffset = Math.sin(player.bobT * 2) * 0.032 * (sprint ? 1.35 : 1);
+      player.bobOffset = Math.sin(player.bobT * 2) * 0.032 * (sneak ? 0.7 : 1);
     } else {
       player.bobOffset += (0 - player.bobOffset) * (1 - Math.exp(-10 * dt));
     }
