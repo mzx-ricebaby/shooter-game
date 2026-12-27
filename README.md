@@ -30,7 +30,7 @@ First-person 3D scenes are rendered with Three.js, and you fight 5 AI opponents 
 
 ### Features
 
-- **3 weapons**: assault rifle (full-auto, 30-round magazine), shotgun (8 pellets, devastating up close), sniper rifle (high single-shot damage)
+- **3 weapons**: assault rifle (full-auto, 30-round magazine), shotgun (8 pellets, devastating up close), sniper rifle (slow bolt-action, lethal on any hit)
 - **5 AI opponents**: they roam, take cover, peek out and trade fire, strafe to dodge, and each has its own health and kill count
 - **ADS on all three weapons (hold right mouse button)**: the rifle / shotgun raise to the shoulder and smoothly align their iron sights (front post + rear sight) with the center of the screen, with 1.25x zoom, tighter spread and slower movement; the sniper rifle raises its scope for a 5x magnified circular scope view (circle + crosshair + center dot)
 - **Complete combat feedback**: recoil, crosshair spread, hit markers, kill notifications, muzzle flash, tracers, spark particles, red damage vignette, WebAudio synthesized sound effects
@@ -100,7 +100,7 @@ Three.js で一人称 3D シーンを描画し、5 体の AI 相手と 60×60 �
 
 ### ゲーム内容
 
-- **3 種類の武器**：アサルトライフル（フルオート、30 発マガジン）、ショットガン（8 ペレット、近接戦に強い）、スナイパーライフル（単発高ダメージ）
+- **3 種類の武器**：アサルトライフル（フルオート、30 発マガジン）、ショットガン（8 ペレット、近接戦に強い）、スナイパーライフル（ボルト操作は遅いが、命中すれば一撃必殺）
 - **5 体の AI 相手**：徘徊し、遮蔽物を探し、顔を出して撃ち合い、ストレイフで回避します。それぞれ独立した HP とキル数を持ちます
 - **3 武器すべてで右クリックの ADS に対応**：アサルトライフル / ショットガンは銃を肩に引き寄せ、機械照準器（フロントサイト + リアサイト）が画面中央にスムーズに合い、視野が 1.25 倍に拡大、弾のブレが収まり移動速度が低下します。スナイパーはスコープを覗き込み、5 倍に拡大された円形スコープ視界（円 + 十字線 + 中央の点）になります
 - **充実した戦闘フィードバック**：リコイル、クロスヘアのブレ、ヒットマーカー、キル通知、マズルフラッシュ、曳光弾、スパークパーティクル、被弾時の赤い画面、WebAudio による合成効果音
@@ -170,7 +170,7 @@ Three.js 로 1인칭 3D 장면을 렌더링하며, 5명의 AI 상대와 60×60 �
 
 ### 게임 내용
 
-- **3종 무기**: 돌격소총(완전 자동, 30발 탄창), 산탄총(8개 탄환, 근접 폭발력), 저격소총(단발 고대미지)
+- **3종 무기**: 돌격소총(완전 자동, 30발 탄창), 산탄총(8개 탄환, 근접 폭발력), 저격소총(볼트 조작이 느리지만 명중 시 즉사)
 - **5명의 AI 상대**: 돌아다니고, 엄폐물을 찾고, 고개를 내밀어 교전하고, 스트레이프로 회피하며, 각자 체력과 킬 수를 가집니다
 - **세 무기 모두 오른쪽 클릭 ADS 지원**: 돌격소총 / 산탄총은 총을 어깨에 붙이고 기계식 조준기(전방 가늠쇠 + 후방 가늠자)가 화면 중앙에 부드럽게 정렬되며 시야가 1.25배 확대되고 탄 퍼짐이 줄고 이동 속도가 느려집니다. 저격소총은 스코프를 올려 5배 확대된 원형 스코프 시야(원 + 십자선 + 중앙 점)로 들어갑니다
 - **완성도 높은 전투 피드백**: 반동, 조준선 퍼짐, 히트 마커, 킬 알림, 총구 화염, 예광탄, 스파크 입자, 피격 시 붉은 화면, WebAudio 합성 효과음
@@ -240,7 +240,7 @@ MIT
 
 ### 游戏内容
 
-- **3 种武器**：突击步枪（全自动、30 发弹匣）、霰弹枪（8 颗弹丸、近战爆发）、狙击枪（单发高伤害）
+- **3 种武器**：突击步枪（全自动、30 发弹匣）、霰弹枪（8 颗弹丸、近战爆发）、狙击枪（拉栓慢、命中即致命）
 - **5 名 AI 对手**：会游走、寻找掩体、探头交火、走位躲避，并拥有独立血量与击杀数
 - **三种武器均支持右键开镜**：步枪 / 霰弹枪端枪收肩、机械瞄具（前准星 + 后照门）平滑对准屏幕中心，视野放大 1.25x，散布收窄、移速降低；狙击枪举镜进入 5x 放大的圆形瞄准镜视野（圆圈 + 十字分划 + 中心点）
 - **完整的战斗反馈**：后坐力、准星散布、命中标记、击杀提示、枪口火焰、曳光弹、火花粒子、受击红屏、WebAudio 合成音效

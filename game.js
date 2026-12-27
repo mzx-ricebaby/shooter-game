@@ -26,6 +26,9 @@
     if (Math.abs(d) <= maxStep) return target;
     return cur + Math.sign(d) * maxStep;
   }
+  function smooth01(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+  function seg(p, a, b) { return clamp((p - a) / (b - a), 0, 1); }
+  function easeInQuad(t) { return t * t; }
 
   // ============================================================
   // 常量 / 地图
@@ -97,12 +100,18 @@
       aimZoom: 1.25, aimSpread: 0.72, aimSpeed: 0.68, adsRate: 11
     },
     {
-      id: 'sniper', name: '狙击枪', auto: false, rate: 1.25,
-      damage: 85, spread: 0.002, moveSpread: 0.03, pellets: 1,
-      magSize: 5, reloadTime: 2.5, range: 150, kick: 0.075,
+      id: 'sniper', name: '狙击枪', auto: false, rate: 1.85,
+      damage: 150, spread: 0.002, moveSpread: 0.03, pellets: 1,
+      magSize: 5, reloadTime: 2.5, range: 150, kick: 0.085,
       aimZoom: 5, aimSpread: 0.06, aimSpeed: 0.45, adsRate: 8
     }
   ];
+
+  // 狙击枪拉栓节奏（秒，自开火起算；音效与枪机动画共用）
+  var SNIPER_BOLT = {
+    tiltIn: 0.4, backStart: 0.48, backEnd: 0.8,
+    fwdStart: 1.05, fwdEnd: 1.35, tiltOut: 1.12, done: 1.55
+  };
 
   // 开镜放大倍率 → 垂直 FOV（相对基础视野换算）
   function fovForZoom(zoom) {
@@ -393,9 +402,19 @@
           noise({ dur: 0.3, vol: 0.8, type: 'lowpass', freq: 1000, q: 0.6 });
           tone({ f0: 120, f1: 40, dur: 0.22, vol: 0.55, type: 'triangle' });
         } else {
-          noise({ dur: 0.36, vol: 0.75, type: 'bandpass', freq: 2300, q: 0.7 });
-          tone({ f0: 160, f1: 45, dur: 0.3, vol: 0.55, type: 'sine' });
-          tone({ f0: 950, f1: 320, dur: 0.06, vol: 0.22, type: 'square' });
+          // 狙击枪：低频轰鸣 + 爆裂瞬态 + 长尾音（类似「冥驹」的沉重手感）
+          noise({ dur: 0.55, vol: 0.9, type: 'lowpass', freq: 650, q: 0.7 });
+          noise({ dur: 0.07, vol: 0.8, type: 'bandpass', freq: 2400, q: 0.6 });
+          noise({ dur: 0.85, vol: 0.28, type: 'lowpass', freq: 260, q: 0.5, delay: 0.03 });
+          tone({ f0: 110, f1: 28, dur: 0.6, vol: 0.85, type: 'sine' });
+          tone({ f0: 62, f1: 24, dur: 0.45, vol: 0.5, type: 'triangle' });
+          tone({ f0: 1000, f1: 220, dur: 0.07, vol: 0.22, type: 'square' });
+          // 拉栓音效：解锁 → 后拉 → 前推（与 SNIPER_BOLT 动画节奏同步）
+          noise({ dur: 0.05, vol: 0.24, type: 'bandpass', freq: 1100, q: 1.5, delay: SNIPER_BOLT.tiltIn + 0.02 });
+          noise({ dur: 0.07, vol: 0.34, type: 'bandpass', freq: 760, q: 1.3, delay: SNIPER_BOLT.backEnd });
+          tone({ f0: 200, f1: 120, dur: 0.07, vol: 0.14, type: 'triangle', delay: SNIPER_BOLT.backEnd });
+          noise({ dur: 0.06, vol: 0.36, type: 'bandpass', freq: 1000, q: 1.3, delay: SNIPER_BOLT.fwdEnd });
+          tone({ f0: 150, f1: 95, dur: 0.08, vol: 0.16, type: 'triangle', delay: SNIPER_BOLT.fwdEnd });
         }
       },
       botShoot: function (dist) {
@@ -518,7 +537,7 @@
     var darkMat = new THREE.MeshStandardMaterial({ color: 0x0f1420, roughness: 0.55, metalness: 0.5 });
     var accentMat = new THREE.MeshBasicMaterial({ color: 0x1493b3 });
     var sightMat = new THREE.MeshBasicMaterial({ color: 0xffb547 });
-    var muzzlePos, basePos, baseRot, aimPos, aimRot;
+    var muzzlePos, basePos, baseRot, aimPos, aimRot, bolt = null;
 
     if (kind === 'rifle') {
       g.add(boxMesh(0.085, 0.11, 0.52, bodyMat, 0, 0, -0.08));
@@ -571,6 +590,12 @@
       lens.rotation.y = Math.PI;
       g.add(lens);
       g.add(boxMesh(0.085, 0.02, 0.2, accentMat, 0, 0.062, -0.2));
+      // 枪机拉柄（开火后的拉栓动画）
+      bolt = boxMesh(0.045, 0.026, 0.075, darkMat, 0.06, 0.075, 0.13);
+      var boltKnob = boxMesh(0.028, 0.04, 0.035, accentMat, 0.035, 0.02, 0.01);
+      bolt.add(boltKnob);
+      bolt.userData.rest = bolt.position.clone();
+      g.add(bolt);
       muzzlePos = new THREE.Vector3(0, 0.012, -0.88);
       basePos = new THREE.Vector3(0.24, -0.25, -0.4);
       baseRot = new THREE.Vector3(0, 0.07, 0.05);
@@ -579,7 +604,7 @@
       aimRot = new THREE.Vector3(0, 0, 0);
     }
     return {
-      group: g, muzzlePos: muzzlePos,
+      group: g, muzzlePos: muzzlePos, bolt: bolt,
       basePos: basePos, baseRot: baseRot,
       aimPos: aimPos, aimRot: aimRot
     };
@@ -634,6 +659,7 @@
   var gunKick = 0;
   var reloadBlend = 0;
   var switchBlend = 0;
+  var sniperBoltT = 99;   // 狙击枪距上次开火的时间（驱动拉栓动画）
 
   // ============================================================
   // 敌人（Bot）
@@ -1441,6 +1467,7 @@
     reloadBlend = 0;
     gunKick = 0;
     flashT = 0;
+    sniperBoltT = 99;
     muzzleFlash.visible = false;
     muzzleLight.intensity = 0;
     keys = {};
@@ -1608,6 +1635,7 @@
     gunKick = 1;
     triggerMuzzleFlash();
     AudioSys.shoot(w.id);
+    if (w.id === 'sniper') sniperBoltT = 0;
 
     // 枪口世界坐标
     var muzzleWorld = new THREE.Vector3();
@@ -2038,6 +2066,7 @@
     gunRoot.visible = player.alive && game.state !== 'menu' && !(scopeShown && scopeAlpha > 0.5);
     if (player.alive && game.state === 'playing') {
       var model = gunModels[curWeapon];
+      sniperBoltT += dt;
       gunKick *= Math.exp(-11 * dt);
       reloadBlend += ((weaponState[curWeapon].reloading ? 1 : 0) - reloadBlend) * (1 - Math.exp(-10 * dt));
       switchBlend *= Math.exp(-9 * dt);
@@ -2057,6 +2086,24 @@
       var ay = model.basePos.y + (model.aimPos.y - model.basePos.y) * pose;
       var az = model.basePos.z + (model.aimPos.z - model.basePos.z) * pose;
 
+      // —— 狙击枪拉栓：枪身微侧、枪机后拉再前推（节奏见 SNIPER_BOLT） ——
+      var boltTilt = 0;
+      if (model.bolt) {
+        var B = SNIPER_BOLT;
+        var bt = sniperBoltT;
+        var boltOff = 0;
+        if (bt >= B.backStart && bt < B.backEnd) boltOff = smooth01(seg(bt, B.backStart, B.backEnd));
+        else if (bt >= B.backEnd && bt < B.fwdStart) boltOff = 1;
+        else if (bt >= B.fwdStart && bt < B.fwdEnd) boltOff = 1 - easeInQuad(seg(bt, B.fwdStart, B.fwdEnd));
+        boltTilt = smooth01(seg(bt, B.tiltIn, B.backStart)) * (1 - smooth01(seg(bt, B.tiltOut, B.done)));
+        var boltRest = model.bolt.userData.rest;
+        model.bolt.position.set(boltRest.x, boltRest.y, boltRest.z + boltOff * 0.09);
+        // 拉栓时把枪稍稍收回画面中央并侧倾，让枪机动作清晰可见
+        ax -= boltTilt * 0.13;
+        ay += boltTilt * 0.035;
+        az += boltTilt * 0.015;
+      }
+
       gunRoot.position.set(
         ax + bx,
         ay - by + lift - reloadBlend * 0.16 - switchBlend * 0.22,
@@ -2064,9 +2111,9 @@
       );
       gunRoot.rotation.set(
         model.baseRot.x + (model.aimRot.x - model.baseRot.x) * pose
-          - reloadBlend * 0.55 - switchBlend * 0.35 - gunKick * 0.05 * (1 - 0.4 * aimT),
+          - reloadBlend * 0.55 - switchBlend * 0.35 - gunKick * 0.05 * (1 - 0.4 * aimT) + boltTilt * 0.02,
         model.baseRot.y + (model.aimRot.y - model.baseRot.y) * pose + reloadBlend * 0.2,
-        model.baseRot.z + (model.aimRot.z - model.baseRot.z) * pose + reloadBlend * 0.35 + tilt
+        model.baseRot.z + (model.aimRot.z - model.baseRot.z) * pose + reloadBlend * 0.35 + tilt + boltTilt * 0.2
       );
     }
   }
