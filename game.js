@@ -113,10 +113,18 @@
     fwdStart: 1.05, fwdEnd: 1.35, tiltOut: 1.12, done: 1.55
   };
 
-  // 爆头伤害：步枪中近距离 140 / 中远距离 70（以 20m 为分界），其他武器爆头 ×1.5
+  // 爆头伤害：步枪近距离 160 / 中远距离 140（以 20m 为分界），其他武器爆头 ×1.5
   var HEADSHOT = {
-    rifleNear: 140, rifleFar: 70, rifleNearDist: 20, otherMul: 1.5
+    rifleNear: 160, rifleFar: 140, rifleNearDist: 20, otherMul: 1.5
   };
+
+  // 护甲与血包
+  var ARMOR_MAX = 50;
+  var MEDKIT_MAX_DURABILITY = 500;
+  var MEDKIT_HEAL_DELAY = 3;
+  var MEDKIT_HEAL_RATE = 30;
+  var MEDKIT_RADIUS = 1.8;
+  var MEDKIT_RESPAWN_TIME = 20;
 
   // 开镜放大倍率 → 垂直 FOV（相对基础视野换算）
   function fovForZoom(zoom) {
@@ -135,16 +143,16 @@
   // 难度等级（依次递增）：影响机器人的命中率、伤害、射速、移速、反应与交战距离
   // 基准值（dmg/spread/acc/fire/speed/turn = 1）对应 High 等级
   var DIFFICULTIES = [
-    { id: 'low', label: 'Low', desc: '轻松热身：反应慢、散布大、伤害低',
-      dmgMul: 0.6, accMul: 0.72, spreadMul: 1.55, fireMul: 1.45, burstMul: 0.75, speedMul: 0.82, turnMul: 0.72, range: 24, react: 0.75 },
-    { id: 'mid', label: 'Mid', desc: '普通难度：略有压力',
-      dmgMul: 0.82, accMul: 0.88, spreadMul: 1.22, fireMul: 1.18, burstMul: 0.9, speedMul: 0.93, turnMul: 0.88, range: 29, react: 0.55 },
-    { id: 'high', label: 'High', desc: '标准难度：与默认手感一致',
-      dmgMul: 1.0, accMul: 1.0, spreadMul: 1.0, fireMul: 1.0, burstMul: 1.0, speedMul: 1.0, turnMul: 1.0, range: 34, react: 0.35 },
+    { id: 'low', label: 'Low', desc: '轻松热身：反应较慢，但已会主动压迫',
+      dmgMul: 0.7, accMul: 0.8, spreadMul: 1.35, fireMul: 1.3, burstMul: 0.9, speedMul: 0.88, turnMul: 0.8, range: 26, react: 0.6 },
+    { id: 'mid', label: 'Mid', desc: '普通难度：交火更积极',
+      dmgMul: 0.95, accMul: 0.96, spreadMul: 1.0, fireMul: 1.02, burstMul: 1.0, speedMul: 1.0, turnMul: 0.96, range: 32, react: 0.42 },
+    { id: 'high', label: 'High', desc: '标准难度：强化后的默认强度',
+      dmgMul: 1.15, accMul: 1.08, spreadMul: 0.85, fireMul: 0.88, burstMul: 1.12, speedMul: 1.06, turnMul: 1.08, range: 37, react: 0.26 },
     { id: 'xhigh', label: 'Xhigh', desc: '高难度：更准、更快、更痛',
-      dmgMul: 1.22, accMul: 1.12, spreadMul: 0.8, fireMul: 0.85, burstMul: 1.1, speedMul: 1.08, turnMul: 1.15, range: 38, react: 0.2 },
+      dmgMul: 1.42, accMul: 1.22, spreadMul: 0.68, fireMul: 0.75, burstMul: 1.25, speedMul: 1.14, turnMul: 1.23, range: 41, react: 0.14 },
     { id: 'max', label: 'Max', desc: '极限挑战：枪法凶悍、反应极快',
-      dmgMul: 1.5, accMul: 1.26, spreadMul: 0.62, fireMul: 0.7, burstMul: 1.25, speedMul: 1.16, turnMul: 1.3, range: 42, react: 0.08 }
+      dmgMul: 1.8, accMul: 1.38, spreadMul: 0.5, fireMul: 0.58, burstMul: 1.42, speedMul: 1.24, turnMul: 1.42, range: 46, react: 0.04 }
   ];
 
   var WORLD_UP = new THREE.Vector3(0, 1, 0);
@@ -345,6 +353,130 @@
   });
 
   // ============================================================
+  // 血包（可重复使用的回复道具：500 耐久，3 秒准备后每秒回复 30 血）
+  // ============================================================
+  var MEDKIT_SPOTS = [
+    [0, 9], [0, -9], [-14, 14], [14, -14]
+  ];
+  var medkits = [];
+  var medkitBoxMat = new THREE.MeshStandardMaterial({
+    color: 0x1b6b4c, emissive: 0x0b3a29, roughness: 0.5, metalness: 0.3
+  });
+  var medkitCrossMat = new THREE.MeshBasicMaterial({ color: 0x7dffb0 });
+
+  function createMedkit(x, z) {
+    var group = new THREE.Group();
+    var box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.9), medkitBoxMat);
+    box.position.y = 0.45;
+    group.add(box);
+
+    var crossV = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.04), medkitCrossMat);
+    crossV.position.set(0, 0.46, 0.47);
+    group.add(crossV);
+    var crossH = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.04), medkitCrossMat);
+    crossH.position.set(0, 0.46, 0.47);
+    group.add(crossH);
+    var topV = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.42), medkitCrossMat);
+    topV.position.set(0, 0.735, 0);
+    group.add(topV);
+    var topH = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.02, 0.12), medkitCrossMat);
+    topH.position.set(0, 0.735, 0);
+    group.add(topH);
+
+    var ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.88, 1.02, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x5dff8f, transparent: true, opacity: 0.38,
+        side: THREE.DoubleSide, depthWrite: false
+      })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.03;
+    group.add(ring);
+
+    group.position.set(x, 0, z);
+    scene.add(group);
+    var medkit = {
+      pos: new THREE.Vector3(x, 0, z),
+      group: group,
+      ring: ring,
+      durability: MEDKIT_MAX_DURABILITY,
+      maxDurability: MEDKIT_MAX_DURABILITY,
+      active: true,
+      chargeT: 0,
+      respawnT: 0
+    };
+    medkits.push(medkit);
+    return medkit;
+  }
+  MEDKIT_SPOTS.forEach(function (sp) { createMedkit(sp[0], sp[1]); });
+
+  function resetMedkits() {
+    for (var i = 0; i < medkits.length; i++) {
+      var m = medkits[i];
+      m.durability = m.maxDurability;
+      m.active = true;
+      m.chargeT = 0;
+      m.respawnT = 0;
+      m.group.visible = true;
+    }
+  }
+
+  function updateHealHint(text) {
+    if (hudCache.healHint === text) return;
+    hudCache.healHint = text;
+    ui.healHint.textContent = text;
+    ui.healHint.classList.toggle('hidden', !text);
+  }
+
+  function updateMedkits(dt) {
+    var hint = '';
+    for (var i = 0; i < medkits.length; i++) {
+      var m = medkits[i];
+      if (!m.active) {
+        m.respawnT -= dt;
+        if (m.respawnT <= 0) {
+          m.durability = m.maxDurability;
+          m.active = true;
+          m.chargeT = 0;
+          m.group.visible = true;
+        } else {
+          m.group.visible = false;
+          continue;
+        }
+      }
+      m.ring.material.opacity = 0.28 + 0.16 * Math.sin(game.clockTime * 4 + i);
+      var dx = player.pos.x - m.pos.x;
+      var dz = player.pos.z - m.pos.z;
+      var inRange = player.alive && Math.hypot(dx, dz) <= MEDKIT_RADIUS;
+      if (inRange && player.hp < player.maxHp && m.durability > 0) {
+        m.chargeT += dt;
+        if (m.chargeT >= MEDKIT_HEAL_DELAY) {
+          var heal = Math.min(MEDKIT_HEAL_RATE * dt, player.maxHp - player.hp, m.durability);
+          player.hp += heal;
+          m.durability -= heal;
+          if (heal > 0) {
+            hint = '血包治疗中 +30/秒 · 耐久 ' + Math.ceil(m.durability);
+          }
+          if (m.durability <= 0.001) {
+            m.durability = 0;
+            m.active = false;
+            m.chargeT = 0;
+            m.respawnT = MEDKIT_RESPAWN_TIME;
+            m.group.visible = false;
+            hint = '';
+          }
+        } else {
+          hint = '血包准备中 ' + Math.max(0, MEDKIT_HEAL_DELAY - m.chargeT).toFixed(1) + ' 秒';
+        }
+      } else {
+        m.chargeT = 0;
+      }
+    }
+    updateHealHint(hint);
+  }
+
+  // ============================================================
   // 音效（WebAudio 合成，无外部资源）
   // ============================================================
   var AudioSys = (function () {
@@ -497,6 +629,8 @@
     pitch: 0,
     hp: 100,
     maxHp: 100,
+    armor: ARMOR_MAX,
+    maxArmor: ARMOR_MAX,
     onGround: true,
     alive: true,
     kills: 0,
@@ -708,15 +842,22 @@
     g.strokeText(bot.name, w / 2, 26);
     g.fillStyle = '#ffffff';
     g.fillText(bot.name, w / 2, 26);
-    // 血条
+    // 血条 + 护甲条
     g.fillStyle = 'rgba(0,0,0,0.68)';
-    g.fillRect(38, 62, 180, 18);
+    g.fillRect(38, 50, 180, 16);
     var p = clamp(bot.hp / bot.maxHp, 0, 1);
     g.fillStyle = p > 0.5 ? '#5dff8f' : p > 0.25 ? '#ffd166' : '#ff5470';
-    if (p > 0) g.fillRect(41, 65, 174 * p, 12);
+    if (p > 0) g.fillRect(41, 53, 174 * p, 10);
     g.strokeStyle = 'rgba(255,255,255,0.55)';
     g.lineWidth = 2;
-    g.strokeRect(38, 62, 180, 18);
+    g.strokeRect(38, 50, 180, 16);
+    g.fillStyle = 'rgba(0,0,0,0.68)';
+    g.fillRect(38, 72, 180, 14);
+    var ap = clamp(bot.armor / bot.maxArmor, 0, 1);
+    g.fillStyle = '#4db8ff';
+    if (ap > 0) g.fillRect(41, 75, 174 * ap, 8);
+    g.strokeStyle = 'rgba(160,220,255,0.65)';
+    g.strokeRect(38, 72, 180, 14);
     bot.tagTex.needsUpdate = true;
   }
 
@@ -756,13 +897,13 @@
     // 头顶名字 + 血条
     var tagCanvas = document.createElement('canvas');
     tagCanvas.width = 256;
-    tagCanvas.height = 96;
+    tagCanvas.height = 112;
     var tagCtx = tagCanvas.getContext('2d');
     var tagTex = new THREE.CanvasTexture(tagCanvas);
     tagTex.encoding = THREE.sRGBEncoding;
     var sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex, transparent: true, depthWrite: false }));
-    sprite.scale.set(2.5, 0.94, 1);
-    sprite.position.y = 2.5;
+    sprite.scale.set(2.5, 1.09, 1);
+    sprite.position.y = 2.55;
     group.add(sprite);
 
     // 子弹命中盒（不渲染，但能被射线检测）：躯干 + 头部（爆头判定）
@@ -797,6 +938,8 @@
       yaw: 0,
       hp: 100,
       maxHp: 100,
+      armor: ARMOR_MAX,
+      maxArmor: ARMOR_MAX,
       alive: true,
       deadT: 0,
       respawnT: 0,
@@ -845,6 +988,7 @@
   function respawnBot(bot) {
     placeBotAtSpawn(bot, 14);
     bot.hp = bot.maxHp;
+    bot.armor = bot.maxArmor;
     bot.alive = true;
     bot.deadT = 0;
     bot.burstLeft = 0;
@@ -863,6 +1007,7 @@
     bot.deaths = 0;
     bot.alive = true;
     bot.hp = bot.maxHp;
+    bot.armor = bot.maxArmor;
     bot.deadT = 0;
     bot.respawnT = 0;
     respawnBot(bot);
@@ -1034,6 +1179,9 @@
     healthBox: $('healthBox'),
     healthFill: $('healthFill'),
     healthNum: $('healthNum'),
+    armorFill: $('armorFill'),
+    armorNum: $('armorNum'),
+    healHint: $('healHint'),
     weaponName: $('weaponName'),
     weaponSlots: $('weaponSlots'),
     ammoMag: $('ammoMag'),
@@ -1080,6 +1228,13 @@
     if (hudCache.hpW !== pct) {
       hudCache.hpW = pct;
       ui.healthFill.style.width = pct + '%';
+    }
+    var armor = Math.max(0, Math.round(player.armor));
+    setText(ui.armorNum, 'armor', String(armor));
+    var armorPct = clamp(armor / player.maxArmor, 0, 1) * 100;
+    if (hudCache.armorW !== armorPct) {
+      hudCache.armorW = armorPct;
+      ui.armorFill.style.width = armorPct + '%';
     }
     ui.healthBox.classList.toggle('low', hp <= 35);
   }
@@ -1166,6 +1321,18 @@
     for (var i = 0; i < CRATES.length; i++) {
       var cr = CRATES[i];
       c.fillRect(mx(cr.x - cr.w / 2), mz(cr.z - cr.d / 2), cr.w * scale, cr.d * scale);
+    }
+
+    // 血包
+    for (var mi = 0; mi < medkits.length; mi++) {
+      var mk = medkits[mi];
+      if (!mk.active) continue;
+      var mx0 = mx(mk.pos.x), mz0 = mz(mk.pos.z);
+      c.fillStyle = '#5dff8f';
+      c.fillRect(mx0 - 2.8, mz0 - 2.8, 5.6, 5.6);
+      c.fillStyle = '#ffffff';
+      c.fillRect(mx0 - 1.6, mz0 - 0.5, 3.2, 1);
+      c.fillRect(mx0 - 0.5, mz0 - 1.6, 1, 3.2);
     }
 
     // 敌人
@@ -1507,6 +1674,7 @@
     player.pitch = 0;
     player.onGround = true;
     player.hp = player.maxHp;
+    player.armor = player.maxArmor;
     player.alive = true;
     player.recoilPitch = 0;
     player.recoilYaw = 0;
@@ -1525,6 +1693,7 @@
     }
     ui.deathMsg.classList.add('hidden');
     ui.crosshair.style.display = '';
+    updateHealHint('');
     hudCache = {};
     syncHUD();
   }
@@ -1562,6 +1731,7 @@
       b.deaths = 0;
       respawnBot(b);
     });
+    resetMedkits();
     spawnPlayer(true);
     syncWeaponUI();
     syncHUD();
@@ -1614,12 +1784,16 @@
     resetAim();
     player.alive = true;
     player.hp = player.maxHp;
+    player.armor = player.maxArmor;
+    resetMedkits();
+    updateHealHint('');
     ui.crosshair.style.display = '';
     ui.deathMsg.classList.add('hidden');
     bots.forEach(function (b) {
       b.kills = 0;
       b.alive = true;
       b.hp = b.maxHp;
+      b.armor = b.maxArmor;
       b.deadT = 0;
       b.group.rotation.set(0, b.yaw, 0);
       b.group.visible = true;
@@ -1647,6 +1821,7 @@
       try { document.exitPointerLock(); } catch (e) { /* ignore */ }
     }
     ui.deathMsg.classList.add('hidden');
+    updateHealHint('');
     showEndOverlay(result);
   }
 
@@ -1791,7 +1966,7 @@
         } else if (w.id === 'sniper') {
           dmg = headHit ? w.damage * HEADSHOT.otherMul : w.damage;
         } else if (w.id === 'rifle' && headHit) {
-          // 步枪爆头：中近距离 140，中远距离 70
+          // 步枪爆头：近距离 160，中远距离 140
           dmg = hitDist <= HEADSHOT.rifleNearDist ? HEADSHOT.rifleNear : HEADSHOT.rifleFar;
         }
         anyBotHit = true;
@@ -1819,8 +1994,18 @@
     if (st.ammo <= 0) startReload();
   }
 
+  function absorbArmor(entity, dmg) {
+    if (entity.armor > 0) {
+      var absorbed = Math.min(entity.armor, dmg);
+      entity.armor -= absorbed;
+      dmg -= absorbed;
+    }
+    return dmg;
+  }
+
   function damageBot(bot, dmg, isHead) {
     if (!bot.alive) return;
+    dmg = absorbArmor(bot, dmg);
     bot.hp -= dmg;
     if (bot.hp <= 0) {
       bot.hp = 0;
@@ -1844,9 +2029,11 @@
 
   function damagePlayer(dmg, source) {
     if (!player.alive || game.state !== 'playing') return;
+    var rawDmg = dmg;
+    dmg = absorbArmor(player, dmg);
     player.hp -= dmg;
     player.lastHurt = game.clockTime;
-    hurtFlashVal = Math.min(1, hurtFlashVal + 0.55 + dmg / 40);
+    hurtFlashVal = Math.min(1, hurtFlashVal + 0.55 + rawDmg / 40);
     AudioSys.hurt();
     if (player.hp <= 0) {
       player.hp = 0;
@@ -2020,7 +2207,7 @@
   // 玩家更新
   // ============================================================
   function updatePlayer(dt) {
-    // 受伤回血
+    // 受伤回血（脱离战斗后缓慢恢复；血包可更快回复）
     if (player.alive && game.clockTime - player.lastHurt > 5 && player.hp < player.maxHp) {
       player.hp = Math.min(player.maxHp, player.hp + 9 * dt);
     }
@@ -2314,6 +2501,7 @@
       }
 
       updatePlayer(dt);
+      updateMedkits(dt);
       updateWeapons(dt);
       updateBots(dt);
       updateAim(dt);
@@ -2353,7 +2541,13 @@
     game: game,
     player: player,
     bots: bots,
+    medkits: medkits,
+    HEADSHOT: HEADSHOT,
+    DIFFICULTIES: DIFFICULTIES,
     camera: camera,
-    startMatch: startMatch
+    startMatch: startMatch,
+    damagePlayer: damagePlayer,
+    damageBot: damageBot,
+    updateMedkits: updateMedkits
   };
 })();
