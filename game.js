@@ -501,6 +501,8 @@
   var aimT = 0;
   var scopeShown = false;
   var scopeAlpha = 0;
+  // 狙击枪开火后的开镜锁：拉栓结束且松开右键后解除，需重新按下右键才能再开镜
+  var adsLocked = false;
 
   var game = {
     state: 'menu', // menu | playing | paused | over
@@ -1399,6 +1401,7 @@
     aimT = 0;
     scopeShown = false;
     scopeAlpha = 0;
+    adsLocked = false;
     ui.scopeOverlay.classList.add('hidden');
     ui.scopeOverlay.style.opacity = '0';
     ui.scopeOverlay.style.setProperty('--scopeScale', '1.14');
@@ -1588,6 +1591,13 @@
     switchBlend = 1;
     // 切枪后重新做一次举镜动作（避免狙击镜瞬间出现）
     if (aimT > 0) aimT = Math.min(aimT, 0.2);
+    if (i === 2 && sniperBoltT < SNIPER_BOLT.done) {
+      // 切到仍在拉栓的狙击枪：同样需要重新按下右键才能开镜
+      aiming = false;
+      adsLocked = true;
+    } else {
+      adsLocked = false;
+    }
     AudioSys.switchWeapon();
     syncWeaponUI();
   }
@@ -1635,7 +1645,12 @@
     gunKick = 1;
     triggerMuzzleFlash();
     AudioSys.shoot(w.id);
-    if (w.id === 'sniper') sniperBoltT = 0;
+    if (w.id === 'sniper') {
+      // 开火立即退镜，并锁定开镜直到拉栓结束（不自动回镜，需重新按下右键）
+      sniperBoltT = 0;
+      aiming = false;
+      adsLocked = true;
+    }
 
     // 枪口世界坐标
     var muzzleWorld = new THREE.Vector3();
@@ -2019,7 +2034,13 @@
 
   function updateAim(dt) {
     var w = WEAPONS[curWeapon];
-    var canAim = aiming && player.alive && game.state === 'playing';
+    // 狙击枪拉栓期间禁止开镜
+    var boltActive = curWeapon === 2 && sniperBoltT < SNIPER_BOLT.done;
+    if (adsLocked && !boltActive && !aiming) {
+      // 拉栓结束且玩家已松开右键，解除锁定（之后需重新按下右键才会开镜）
+      adsLocked = false;
+    }
+    var canAim = aiming && player.alive && game.state === 'playing' && !adsLocked && !boltActive;
     var target = canAim ? 1 : 0;
     aimT += (target - aimT) * (1 - Math.exp(-w.adsRate * dt));
     if (Math.abs(target - aimT) < 0.003) aimT = target;
