@@ -39,6 +39,9 @@
   var EYE_HEIGHT = 1.7;
   var PLAYER_TARGET_KILLS = 50;
   var BOT_TARGET_KILLS = 15;
+  var RESPAWN_INVULN_TIME = 5;
+  var RESPAWN_SPEED_BOOST_TIME = 5;
+  var RESPAWN_SPEED_MUL = 3;
   var MATCH_TIME = 180;     // 秒
   var BOT_COUNT = 5;
   var BASE_FOV = 78;        // 基础垂直视野
@@ -648,6 +651,8 @@
     deaths: 0,
     respawnT: 0,
     deathBy: '',
+    invulnT: 0,
+    speedBoostT: 0,
     lastHurt: -99,
     recoilPitch: 0,
     recoilYaw: 0,
@@ -1692,6 +1697,9 @@
     player.onGround = true;
     restoreVitals(player);
     player.alive = true;
+    // 复活后获得 5 秒无敌与 3 倍移速加成（首次开局不生效）
+    player.invulnT = initial ? 0 : RESPAWN_INVULN_TIME;
+    player.speedBoostT = initial ? 0 : RESPAWN_SPEED_BOOST_TIME;
     player.recoilPitch = 0;
     player.recoilYaw = 0;
     player.spreadKick = 0;
@@ -1800,6 +1808,8 @@
     resetAim();
     player.alive = true;
     restoreVitals(player);
+    player.invulnT = 0;
+    player.speedBoostT = 0;
     resetMedkits();
     updateHealHint('');
     ui.crosshair.style.display = '';
@@ -2048,7 +2058,7 @@
   }
 
   function damagePlayer(dmg, source) {
-    if (!player.alive || game.state !== 'playing') return;
+    if (!player.alive || game.state !== 'playing' || player.invulnT > 0) return;
     var rawDmg = dmg;
     dmg = absorbArmor(player, dmg);
     player.hp -= dmg;
@@ -2233,6 +2243,12 @@
   // 玩家更新
   // ============================================================
   function updatePlayer(dt) {
+    // 复活保护计时（仅在存活时推进）
+    if (player.alive) {
+      if (player.invulnT > 0) player.invulnT = Math.max(0, player.invulnT - dt);
+      if (player.speedBoostT > 0) player.speedBoostT = Math.max(0, player.speedBoostT - dt);
+    }
+
     // 受伤回血（脱离战斗后缓慢恢复；血包可更快回复）
     if (player.alive && game.clockTime - player.lastHurt > 5 && player.hp < player.maxHp) {
       player.hp = Math.min(player.maxHp, player.hp + 9 * dt);
@@ -2259,7 +2275,8 @@
     var moving = f !== 0 || r !== 0;
     var sprint = (keys['ShiftLeft'] || keys['ShiftRight']) && f > 0;
     var aimSpeedMul = 1 - (1 - WEAPONS[curWeapon].aimSpeed) * aimT;
-    var speed = moving ? (sprint ? 8.8 : 6.2) * aimSpeedMul : 0;
+    var respawnSpeedMul = player.speedBoostT > 0 ? RESPAWN_SPEED_MUL : 1;
+    var speed = moving ? (sprint ? 8.8 : 6.2) * aimSpeedMul * respawnSpeedMul : 0;
     var len = Math.hypot(f, r) || 1;
     f /= len; r /= len;
 
@@ -2578,6 +2595,7 @@
     BOT_TARGET_KILLS: BOT_TARGET_KILLS,
     WEAPONS: WEAPONS,
     playerShotSpread: playerShotSpread,
-    updateBotAI: updateBotAI
+    updateBotAI: updateBotAI,
+    updatePlayer: updatePlayer
   };
 })();

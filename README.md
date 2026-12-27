@@ -42,6 +42,7 @@ First-person 3D scenes are rendered with Three.js, and you fight 5 AI opponents 
 - **Arena**: 60×60 arena + 17 covers / platforms / pillars, neon light strips and a grid floor
 - **HUD**: health and armor bars, ammo, score, timer, live minimap, kill feed
 - **Rules**: 3-minute deathmatch; you win at 50 kills and the enemies win at 15 kills; if time runs out, the player with more kills wins
+- **Respawn protection**: after respawning you get 5 seconds of invulnerability and a 3× movement speed boost
 - **Sensitivity settings**: adjustable in both the start and pause menus, saved automatically in browser local storage
 
 ### Run Locally
@@ -117,6 +118,7 @@ Three.js で一人称 3D シーンを描画し、5 体の AI 相手と 60×60 �
 - **アリーナ**：60×60 のフィールド + 17 個の遮蔽物 / 台座 / 柱、ネオンライトとグリッド床
 - **HUD**：HP バーとアーマーバー、弾薬、スコア、タイマー、リアルタイムミニマップ、キルフィード
 - **ルール**：3 分間のデスマッチ。プレイヤーは 50 キル、敵は 15 キルで勝利。時間切れの場合はキル数の多い方が勝利
+- **リスポーン保護**：リスポーン後 5 秒間の無敵と移動速度 3 倍のブーストが付与されます
 - **感度設定**：開始メニューとポーズメニューの両方で調整可能、ブラウザのローカルストレージに自動保存
 
 ### ローカルで実行
@@ -192,6 +194,7 @@ Three.js 로 1인칭 3D 장면을 렌더링하며, 5명의 AI 상대와 60×60 �
 - **아레나**: 60×60 필드 + 17개 엄폐물 / 단상 / 기둥, 네온 조명과 그리드 바닥
 - **HUD**: 체력 및 방어구 바, 탄약, 점수, 타이머, 실시간 미니맵, 킬 피드
 - **규칙**: 3분 데스매치; 플레이어는 50킬, 적은 15킬 달성 시 승리; 시간이 끝나면 킬 수가 많은 쪽이 승리
+- **리스폰 보호**: 리스폰 후 5초간 무적과 이동 속도 3배 부스트가 적용됩니다
 - **감도 설정**: 시작 메뉴와 일시정지 메뉴 모두에서 조절 가능, 브라우저 로컬 저장소에 자동 저장
 
 ### 로컬 실행
@@ -267,6 +270,7 @@ MIT
 - **竞技场**：60×60 场地 + 17 个掩体 / 高台 / 立柱，霓虹灯带与网格地面
 - **HUD**：血条、护甲条、弹药、比分、倒计时、实时小地图、击杀播报
 - **规则**：3 分钟死斗，我方先达成 50 杀获胜、敌方先达成 15 杀获胜；时间耗尽则击杀数高者获胜
+- **复活保护**：复活后获得 5 秒无敌和 3 倍移动速度加成
 - **灵敏度设置**：开始菜单与暂停菜单均可调节，自动保存到浏览器本地
 
 ### 本地运行
