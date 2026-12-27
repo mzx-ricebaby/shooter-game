@@ -23,7 +23,7 @@ First-person 3D scenes are rendered with Three.js, and you fight 5 AI opponents 
 | Look / aim | Mouse (pointer is locked automatically after clicking Start) |
 | Fire | Left mouse button |
 | Aim down sights (ADS) | Hold right mouse button (the sniper rifle has a scope) |
-| Sprint | `Shift` |
+| Sneak (silent, 55% slower) | `Shift` |
 | Jump | `Space` |
 | Reload | `R` |
 | Switch weapon | `1` rifle / `2` shotgun / `3` sniper |
@@ -99,7 +99,7 @@ Three.js で一人称 3D シーンを描画し、5 体の AI 相手と 60×60 �
 | 視点 / エイム | マウス（開始クリック後に自動でポインターロック） |
 | 射撃 | マウス左ボタン |
 | サイト表示（ADS） | マウス右ボタンを押し続ける（スナイパーはスコープ付き） |
-| ダッシュ | `Shift` |
+| 忍び足（無音・移動速度 55% 減少） | `Shift` |
 | ジャンプ | `Space` |
 | リロード | `R` |
 | 武器切替 | `1` アサルトライフル / `2` ショットガン / `3` スナイパー |
@@ -175,7 +175,7 @@ Three.js 로 1인칭 3D 장면을 렌더링하며, 5명의 AI 상대와 60×60 �
 | 시점 / 조준 | 마우스 (시작 클릭 후 자동으로 포인터 잠금) |
 | 사격 | 마우스 왼쪽 버튼 |
 | 조준경(ADS) | 마우스 오른쪽 버튼 누르고 있기 (저격소총은 스코프) |
-| 전력 질주 | `Shift` |
+| 잠행 (소음 없음, 이동 속도 55% 감소) | `Shift` |
 | 점프 | `Space` |
 | 재장전 | `R` |
 | 무기 전환 | `1` 돌격소총 / `2` 산탄총 / `3` 저격소총 |
@@ -251,7 +251,7 @@ MIT
 | 视角 / 瞄准 | 鼠标（点击开始后自动锁定鼠标） |
 | 射击 | 鼠标左键 |
 | 开镜（瞄准） | 按住鼠标右键（狙击枪带瞄准镜） |
-| 冲刺 | `Shift` |
+| 静步（消除脚步声，速度降低 55%） | `Shift` |
 | 跳跃 | `空格` |
 | 换弹 | `R` |
 | 切换武器 | `1` 步枪 / `2` 霰弹枪 / `3` 狙击枪 |
