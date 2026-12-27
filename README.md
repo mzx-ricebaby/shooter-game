@@ -1,10 +1,12 @@
-# SHOOTER ARENA · Browser 3D Arena Shooter
+# SHOOTER ARENA
 
-**Languages:** [English](#english) · [日本語](#日本語) · [한국어](#한국어) · [简体中文](#简体中文)
+**Language / 言語 / 언어 / 语言:** [English](#english) · [日本語](#日本語) · [한국어](#한국어) · [简体中文](#简体中文)
 
 ---
 
 ## English
+
+**SHOOTER ARENA · Browser 3D Arena Shooter**
 
 A browser 3D arena shooter inspired by [Cryzen.io](https://cryzen.io): pure front-end, zero build — just open the page and play.
 First-person 3D scenes are rendered with Three.js, and you fight 5 AI opponents in a 60×60 neon arena in a solo deathmatch. First to 20 kills wins.
@@ -76,6 +78,8 @@ MIT
 
 ## 日本語
 
+**SHOOTER ARENA · ブラウザ 3D アリーナシューター**
+
 [Cryzen.io](https://cryzen.io) にオマージュを捧げたブラウザ 3D アリーナシューター：フロントエンドのみ、ビルド不要、ページを開くだけで遊べます。
 Three.js で一人称 3D シーンを描画し、5 体の AI 相手と 60×60 のネオンアリーナでソロデスマッチを繰り広げます。先に 20 キルを達成した方が勝利です。
 
@@ -146,6 +150,8 @@ MIT
 
 ## 한국어
 
+**SHOOTER ARENA · 브라우저 3D 아레나 슈터**
+
 [Cryzen.io](https://cryzen.io) 에 오마주를 바치는 브라우저 3D 아레나 슈터: 순수 프런트엔드, 빌드 없음, 웹 페이지를 열면 바로 플레이할 수 있습니다.
 Three.js 로 1인칭 3D 장면을 렌더링하며, 5명의 AI 상대와 60×60 네온 아레나에서 솔로 데스매치를 펼칩니다. 먼저 20킬을 달성하면 승리합니다.
 
@@ -215,6 +221,8 @@ MIT
 ---
 
 ## 简体中文
+
+**SHOOTER ARENA · 浏览器 3D 竞技射击**
 
 一个致敬 [Cryzen.io](https://cryzen.io) 的浏览器 3D 竞技场射击游戏：纯前端、零构建，打开网页即可游玩。
 使用 Three.js 渲染第一人称 3D 场景，自带 5 名 AI 对手，在 60×60 的霓虹竞技场里进行单人死斗，先拿到 20 杀获胜。
