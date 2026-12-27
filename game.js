@@ -89,19 +89,19 @@
   var WEAPONS = [
     {
       id: 'rifle', name: '突击步枪', auto: true, rate: 0.105,
-      damage: 18, spread: 0.011, moveSpread: 0.018, pellets: 1,
+      damage: 18, spread: 0.011, moveSpread: 0.06, pellets: 1,
       magSize: 30, reloadTime: 1.6, range: 90, kick: 0.011,
       aimZoom: 1.25, aimSpread: 0.5, aimSpeed: 0.6, adsRate: 11
     },
     {
       id: 'shotgun', name: '霰弹枪', auto: false, rate: 0.85,
-      damage: 11, spread: 0.085, moveSpread: 0.01, pellets: 8,
+      damage: 11, spread: 0.085, moveSpread: 0.075, pellets: 8,
       magSize: 6, reloadTime: 2.1, range: 30, kick: 0.05,
       aimZoom: 1.25, aimSpread: 0.72, aimSpeed: 0.68, adsRate: 11
     },
     {
       id: 'sniper', name: '狙击枪', auto: false, rate: 1.85,
-      damage: 150, spread: 0.002, moveSpread: 0.03, pellets: 1,
+      damage: 150, spread: 0.002, moveSpread: 0.08, pellets: 1,
       magSize: 5, reloadTime: 2.5, range: 150, kick: 0.085,
       aimZoom: 5, aimSpread: 0.06, aimSpeed: 0.45, adsRate: 8
     }
@@ -144,15 +144,15 @@
   // 基准值（dmg/spread/acc/fire/speed/turn = 1）对应 High 等级
   var DIFFICULTIES = [
     { id: 'low', label: 'Low', desc: '轻松热身：反应较慢，但已会主动压迫',
-      dmgMul: 0.7, accMul: 0.8, spreadMul: 1.35, fireMul: 1.3, burstMul: 0.9, speedMul: 0.88, turnMul: 0.8, range: 26, react: 0.6 },
+      dmgMul: 0.8, accMul: 0.86, spreadMul: 1.22, fireMul: 1.18, burstMul: 1.0, speedMul: 0.94, turnMul: 0.88, range: 28, react: 0.5 },
     { id: 'mid', label: 'Mid', desc: '普通难度：交火更积极',
-      dmgMul: 0.95, accMul: 0.96, spreadMul: 1.0, fireMul: 1.02, burstMul: 1.0, speedMul: 1.0, turnMul: 0.96, range: 32, react: 0.42 },
+      dmgMul: 1.05, accMul: 1.02, spreadMul: 0.9, fireMul: 0.92, burstMul: 1.12, speedMul: 1.06, turnMul: 1.04, range: 34, react: 0.34 },
     { id: 'high', label: 'High', desc: '标准难度：强化后的默认强度',
-      dmgMul: 1.15, accMul: 1.08, spreadMul: 0.85, fireMul: 0.88, burstMul: 1.12, speedMul: 1.06, turnMul: 1.08, range: 37, react: 0.26 },
+      dmgMul: 1.3, accMul: 1.15, spreadMul: 0.74, fireMul: 0.78, burstMul: 1.25, speedMul: 1.12, turnMul: 1.18, range: 39, react: 0.2 },
     { id: 'xhigh', label: 'Xhigh', desc: '高难度：更准、更快、更痛',
-      dmgMul: 1.42, accMul: 1.22, spreadMul: 0.68, fireMul: 0.75, burstMul: 1.25, speedMul: 1.14, turnMul: 1.23, range: 41, react: 0.14 },
+      dmgMul: 1.62, accMul: 1.3, spreadMul: 0.56, fireMul: 0.66, burstMul: 1.4, speedMul: 1.21, turnMul: 1.34, range: 43, react: 0.1 },
     { id: 'max', label: 'Max', desc: '极限挑战：枪法凶悍、反应极快',
-      dmgMul: 1.8, accMul: 1.38, spreadMul: 0.5, fireMul: 0.58, burstMul: 1.42, speedMul: 1.24, turnMul: 1.42, range: 46, react: 0.04 }
+      dmgMul: 2.05, accMul: 1.48, spreadMul: 0.42, fireMul: 0.5, burstMul: 1.6, speedMul: 1.32, turnMul: 1.55, range: 48, react: 0.03 }
   ];
 
   var WORLD_UP = new THREE.Vector3(0, 1, 0);
@@ -1883,6 +1883,14 @@
     flashT = 0.06;
   }
 
+  // 玩家开火散布：移动时的散布惩罚不会被开镜收束完全抵消
+  function playerShotSpread(w) {
+    var moving = Math.hypot(player.vel.x, player.vel.z) > 1.6;
+    var spreadMul = 1 + (w.aimSpread - 1) * aimT;
+    var base = (w.spread + player.spreadKick * 0.014) * spreadMul;
+    return base + (moving ? w.moveSpread : 0);
+  }
+
   function tryShoot() {
     if (game.state !== 'playing' || !player.alive) return;
     if (document.pointerLockElement !== canvas) return;
@@ -1898,9 +1906,7 @@
     st.ammo--;
     st.cooldown = w.rate;
 
-    var moving = Math.hypot(player.vel.x, player.vel.z) > 1.6;
-    var spreadMul = 1 + (w.aimSpread - 1) * aimT;
-    var spread = (w.spread + (moving ? w.moveSpread : 0) + player.spreadKick * 0.014) * spreadMul;
+    var spread = playerShotSpread(w);
     var kick = w.kick * (1 - 0.28 * aimT);
 
     player.spreadKick = Math.min(1.6, player.spreadKick + (w.id === 'rifle' ? 0.3 : 0.55) * (1 - 0.4 * aimT));
@@ -2104,7 +2110,7 @@
       var speed = Math.hypot(player.vel.x, player.vel.z);
       var hitChance = clamp(0.5 - dist * 0.011, 0.1, 0.46) * diff.accMul;
       if (speed > 6) hitChance *= 0.65;
-      hitChance = clamp(hitChance, 0.03, 0.65);
+      hitChance = clamp(hitChance, 0.03, 0.7);
       if (Math.random() < hitChance) {
         var dmg = (6 + Math.random() * 5) * diff.dmgMul;
         if (dist < 10) dmg *= 1.2;
@@ -2149,18 +2155,7 @@
       var desiredYaw = Math.atan2(dx, dz);
       bot.yaw = turnToward(bot.yaw, desiredYaw, 7 * diff.turnMul * dt);
 
-      bot.strafeT -= dt;
-      if (bot.strafeT <= 0) {
-        bot.strafeT = rand(1.0, 1.9);
-        bot.strafeSign = Math.random() < 0.5 ? -1 : 1;
-      }
-      var nx = dx / (dist || 1);
-      var nz = dz / (dist || 1);
-      var px = -nz * bot.strafeSign;
-      var pz = nx * bot.strafeSign;
-      var approach = dist > 17 ? 1 : (dist < 7 ? -1 : 0.15);
-      botMove(bot, nx * approach * 0.8 + px * 0.85, nz * approach * 0.8 + pz * 0.85, 4.1 * diff.speedMul, dt);
-
+      var wasBursting = bot.burstLeft > 0;
       bot.fireT -= dt;
       if (bot.burstLeft > 0) {
         bot.burstT -= dt;
@@ -2173,6 +2168,23 @@
         bot.burstLeft = Math.max(1, Math.round(3 * diff.burstMul));
         bot.burstT = 0.05;
         bot.fireT = rand(0.75, 1.4) * diff.fireMul;
+      }
+
+      // 开火（扫射）期间敌方必须站定，不进行位移；非开火时照常走位
+      var firing = wasBursting || bot.burstLeft > 0;
+      if (!firing) {
+        bot.strafeT -= dt;
+        if (bot.strafeT <= 0) {
+          bot.strafeT = rand(1.0, 1.9);
+          bot.strafeSign = Math.random() < 0.5 ? -1 : 1;
+        }
+        var nx = dx / (dist || 1);
+        var nz = dz / (dist || 1);
+        var px = -nz * bot.strafeSign;
+        var pz = nx * bot.strafeSign;
+        var approach = dist > 17 ? 1 : (dist < 7 ? -1 : 0.15);
+        botMove(bot, nx * approach * 0.8 + px * 0.85, nz * approach * 0.8 + pz * 0.85, 4.1 * diff.speedMul, dt);
+      } else {
         bot.strafeT = Math.min(bot.strafeT, 0.55);
       }
     } else {
@@ -2438,9 +2450,8 @@
   // 准星散布
   function updateCrosshair() {
     var w = WEAPONS[curWeapon];
-    var moving = Math.hypot(player.vel.x, player.vel.z) > 1.6;
-    var gap = 5 + player.spreadKick * 10 * (1 - 0.4 * aimT) + (moving ? 4 : 0) + (player.onGround ? 0 : 4);
-    gap += w.spread * 120 * (1 - 0.5 * aimT);
+    var gap = 5 + player.spreadKick * 10 * (1 - 0.4 * aimT) + (player.onGround ? 0 : 4);
+    gap += playerShotSpread(w) * 150;
     gap *= (1 - 0.55 * aimT);
     ui.crosshair.style.setProperty('--gap', gap.toFixed(1) + 'px');
     // 开镜后淡化准星，让机械瞄具接管瞄准
@@ -2559,6 +2570,9 @@
     startMatch: startMatch,
     damagePlayer: damagePlayer,
     damageBot: damageBot,
-    updateMedkits: updateMedkits
+    updateMedkits: updateMedkits,
+    WEAPONS: WEAPONS,
+    playerShotSpread: playerShotSpread,
+    updateBotAI: updateBotAI
   };
 })();
