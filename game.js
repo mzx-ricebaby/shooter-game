@@ -42,6 +42,9 @@
   var RESPAWN_SPEED_MUL = 3;
   var MATCH_TIME = 180;     // 秒
   var BOT_TURN_RATE = Math.PI / 2; // 敌方转向速度：180°/2 秒 = 90°/秒（弧度/秒）
+  // 敌方开火扇区：正面 ±60°（目标与敌方朝向夹角超过 60° 时不能开枪）
+  var BOT_FIRE_HALF_ANGLE = Math.PI / 3;
+  var BOT_FIRE_FRONT_COS = Math.cos(BOT_FIRE_HALF_ANGLE);
   var BOT_COUNT = 5;
   var BASE_FOV = 78;        // 基础垂直视野
 
@@ -2093,6 +2096,14 @@
     syncHUD();
   }
 
+  function botFacingPlayer(bot) {
+    var toX = player.pos.x - bot.pos.x;
+    var toZ = player.pos.z - bot.pos.z;
+    var toLen = Math.hypot(toX, toZ) || 1;
+    var fx = Math.sin(bot.yaw), fz = Math.cos(bot.yaw);
+    return (toX * fx + toZ * fz) / toLen >= BOT_FIRE_FRONT_COS;
+  }
+
   function botShoot(bot, dist) {
     var diff = DIFFICULTIES[game.difficulty];
     var from = new THREE.Vector3(bot.pos.x, 1.38, bot.pos.z);
@@ -2101,6 +2112,13 @@
     from.z += fz * 0.6 - fx * 0.28;
 
     var target = new THREE.Vector3(player.pos.x, player.pos.y + 1.35, player.pos.z);
+    // 只能从正面开枪：目标位于侧方/背后（超出正面扇区）时不能开火
+    var toX = player.pos.x - bot.pos.x;
+    var toZ = player.pos.z - bot.pos.z;
+    var toLen = Math.hypot(toX, toZ) || 1;
+    if ((toX * fx + toZ * fz) / toLen < BOT_FIRE_FRONT_COS) {
+      return false;
+    }
     var errSpan = (0.5 + dist * 0.05) * diff.spreadMul;
     target.x += (Math.random() - 0.5) * errSpan * 2;
     target.z += (Math.random() - 0.5) * errSpan * 2;
@@ -2131,6 +2149,7 @@
         damagePlayer(dmg, bot);
       }
     }
+    return true;
   }
 
   function botMove(bot, dx, dz, speed, dt) {
@@ -2181,9 +2200,12 @@
           bot.burstT = 0.13;
         }
       } else if (bot.fireT <= 0) {
-        bot.burstLeft = Math.max(1, Math.round(3 * diff.burstMul));
-        bot.burstT = 0.05;
-        bot.fireT = rand(0.75, 1.4) * diff.fireMul;
+        // 只有目标在正面扇区内才开始新一轮扫射
+        if (botFacingPlayer(bot)) {
+          bot.burstLeft = Math.max(1, Math.round(3 * diff.burstMul));
+          bot.burstT = 0.05;
+          bot.fireT = rand(0.75, 1.4) * diff.fireMul;
+        }
       }
 
       // 开火（扫射）期间敌方必须站定，不进行位移；非开火时照常走位
