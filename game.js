@@ -113,6 +113,11 @@
     fwdStart: 1.05, fwdEnd: 1.35, tiltOut: 1.12, done: 1.55
   };
 
+  // 爆头伤害：步枪中近距离 140 / 中远距离 70（以 20m 为分界），其他武器爆头 ×1.5
+  var HEADSHOT = {
+    rifleNear: 140, rifleFar: 70, rifleNearDist: 20, otherMul: 1.5
+  };
+
   // 开镜放大倍率 → 垂直 FOV（相对基础视野换算）
   function fovForZoom(zoom) {
     return 2 * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) / zoom) * 180 / Math.PI;
@@ -760,13 +765,20 @@
     sprite.position.y = 2.5;
     group.add(sprite);
 
-    // 子弹命中盒（不渲染，但能被射线检测）
+    // 子弹命中盒（不渲染，但能被射线检测）：躯干 + 头部（爆头判定）
     var hitbox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.95, 1.95, 0.95),
+      new THREE.BoxGeometry(0.95, 1.35, 0.95),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    hitbox.position.y = 1.0;
+    hitbox.position.y = 0.7;
     group.add(hitbox);
+
+    var headbox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 0.52, 0.5),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    headbox.position.y = 1.62;
+    group.add(headbox);
 
     scene.add(group);
 
@@ -777,6 +789,7 @@
       colorCss: '#' + ('000000' + def.color.toString(16)).slice(-6),
       group: group,
       hitbox: hitbox,
+      headbox: headbox,
       sprite: sprite,
       tagCtx: tagCtx,
       tagTex: tagTex,
@@ -799,6 +812,8 @@
       los: false
     };
     hitbox.userData.bot = bot;
+    headbox.userData.bot = bot;
+    headbox.userData.headshot = true;
     drawBotTag(bot);
     return bot;
   }
@@ -1101,11 +1116,12 @@
   // 命中标记
   var hitmarkerTimer = 0;
   var lastHitSfx = 0;
-  function showHitmarker(isKill) {
-    ui.hitmarker.classList.remove('show', 'kill');
+  function showHitmarker(isKill, isHead) {
+    ui.hitmarker.classList.remove('show', 'kill', 'head');
     // 强制重排以重启过渡
     void ui.hitmarker.offsetWidth;
     ui.hitmarker.classList.add('show');
+    if (isHead) ui.hitmarker.classList.add('head');
     if (isKill) ui.hitmarker.classList.add('kill');
     hitmarkerTimer = isKill ? 0.32 : 0.16;
   }
@@ -1509,7 +1525,7 @@
     ui.overlay.classList.add('hidden');
     ui.hud.classList.remove('hidden');
     ui.killfeed.innerHTML = '';
-    ui.hitmarker.classList.remove('show', 'kill');
+    ui.hitmarker.classList.remove('show', 'kill', 'head');
 
     game.time = MATCH_TIME;
     player.kills = 0;
@@ -1717,11 +1733,15 @@
 
     var targets = worldTargets.slice();
     for (var b = 0; b < bots.length; b++) {
-      if (bots[b].alive) targets.push(bots[b].hitbox);
+      if (bots[b].alive) {
+        targets.push(bots[b].hitbox);
+        targets.push(bots[b].headbox);
+      }
     }
 
     var anyBotHit = false;
     var killedAny = false;
+    var anyHeadHit = false;
 
     for (var p = 0; p < w.pellets; p++) {
       var dir = baseDir.clone();
@@ -1736,12 +1756,14 @@
       var hits = raycaster.intersectObjects(targets, false);
       var endPoint = eyePos.clone().add(dir.clone().multiplyScalar(w.range));
       var hitBot = null;
+      var headHit = false;
 
       if (hits.length) {
         var h = hits[0];
         endPoint.copy(h.point);
         if (h.object.userData.bot && h.object.userData.bot.alive) {
           hitBot = h.object.userData.bot;
+          headHit = !!h.object.userData.headshot;
         }
       }
 
@@ -1752,21 +1774,27 @@
 
       if (hitBot) {
         var dmg = w.damage;
+        var hitDist = eyePos.distanceTo(endPoint);
         if (w.id === 'shotgun') {
           var d = muzzleWorld.distanceTo(endPoint);
           if (d > 14) dmg *= Math.max(0.22, 1 - (d - 14) / 18);
+          if (headHit) dmg *= HEADSHOT.otherMul;
         } else if (w.id === 'sniper') {
-          dmg = w.damage;
+          dmg = headHit ? w.damage * HEADSHOT.otherMul : w.damage;
+        } else if (w.id === 'rifle' && headHit) {
+          // 步枪爆头：中近距离 140，中远距离 70
+          dmg = hitDist <= HEADSHOT.rifleNearDist ? HEADSHOT.rifleNear : HEADSHOT.rifleFar;
         }
         anyBotHit = true;
+        if (headHit) anyHeadHit = true;
         var wasAlive = hitBot.alive;
-        damageBot(hitBot, dmg);
+        damageBot(hitBot, dmg, headHit);
         if (wasAlive && !hitBot.alive) killedAny = true;
       }
     }
 
     if (anyBotHit) {
-      showHitmarker(killedAny);
+      showHitmarker(killedAny, anyHeadHit);
       if (killedAny) {
         AudioSys.kill();
       } else {
@@ -1782,7 +1810,7 @@
     if (st.ammo <= 0) startReload();
   }
 
-  function damageBot(bot, dmg) {
+  function damageBot(bot, dmg, isHead) {
     if (!bot.alive) return;
     bot.hp -= dmg;
     if (bot.hp <= 0) {
@@ -1793,7 +1821,7 @@
       bot.respawnT = 3.0;
       player.kills++;
       bot.deaths++;
-      addKillFeed('<span class="youName">你</span> <b>击杀</b> ' + bot.name, '');
+      addKillFeed('<span class="youName">你</span> <b>' + (isHead ? '爆头击杀' : '击杀') + '</b> ' + bot.name, isHead ? 'head' : '');
       syncScoreUI();
       // 击杀时爆点火花
       addSparks(bot.pos.clone().setY(1.1), new THREE.Color(bot.color).getHex());
@@ -2215,7 +2243,7 @@
     if (hitmarkerTimer > 0) {
       hitmarkerTimer -= 1 / 60;
       if (hitmarkerTimer <= 0) {
-        ui.hitmarker.classList.remove('show', 'kill');
+        ui.hitmarker.classList.remove('show', 'kill', 'head');
       }
     }
   }

@@ -159,6 +159,7 @@ html, body {
 #hitmarker::before { left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; }
 #hitmarker::after { top: 50%; left: 0; height: 2px; width: 100%; margin-top: -1px; }
 #hitmarker.show { opacity: 0.95; transform: scale(1) rotate(45deg); }
+#hitmarker.head::before, #hitmarker.head::after { background: var(--orange); }
 #hitmarker.kill::before, #hitmarker.kill::after { background: var(--red); }
 #hitmarker.kill { transform: scale(1.25) rotate(45deg); }
 
@@ -250,6 +251,7 @@ html, body {
   animation: feedIn 0.18s ease;
 }
 .kfeed.bot { border-left-color: var(--red); }
+.kfeed.head { border-left-color: var(--orange); }
 .kfeed b { color: var(--orange); font-weight: 800; }
 .kfeed .youName { color: var(--cyan); font-weight: 700; }
 .kfeed.fade { opacity: 0; transform: translateX(16px); }
