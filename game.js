@@ -987,8 +987,7 @@
 
   function respawnBot(bot) {
     placeBotAtSpawn(bot, 14);
-    bot.hp = bot.maxHp;
-    bot.armor = bot.maxArmor;
+    restoreVitals(bot);
     bot.alive = true;
     bot.deadT = 0;
     bot.burstLeft = 0;
@@ -1006,8 +1005,7 @@
     bot.kills = 0;
     bot.deaths = 0;
     bot.alive = true;
-    bot.hp = bot.maxHp;
-    bot.armor = bot.maxArmor;
+    restoreVitals(bot);
     bot.deadT = 0;
     bot.respawnT = 0;
     respawnBot(bot);
@@ -1649,6 +1647,12 @@
     }
   }
 
+  // 出生 / 复活时统一恢复生命与护甲，避免不同路径漏刷护甲
+  function restoreVitals(entity) {
+    entity.hp = entity.maxHp;
+    entity.armor = entity.maxArmor;
+  }
+
   function spawnPlayer(initial) {
     // 选一个离敌人最远的出生点
     var best = SPAWNS[0];
@@ -1673,8 +1677,7 @@
     player.yaw = Math.atan2(best[0], best[1]); // 面向场地中心
     player.pitch = 0;
     player.onGround = true;
-    player.hp = player.maxHp;
-    player.armor = player.maxArmor;
+    restoreVitals(player);
     player.alive = true;
     player.recoilPitch = 0;
     player.recoilYaw = 0;
@@ -1693,8 +1696,8 @@
     }
     ui.deathMsg.classList.add('hidden');
     ui.crosshair.style.display = '';
-    updateHealHint('');
     hudCache = {};
+    updateHealHint('');
     syncHUD();
   }
 
@@ -1783,8 +1786,7 @@
     pendingResume = false;
     resetAim();
     player.alive = true;
-    player.hp = player.maxHp;
-    player.armor = player.maxArmor;
+    restoreVitals(player);
     resetMedkits();
     updateHealHint('');
     ui.crosshair.style.display = '';
@@ -1792,8 +1794,7 @@
     bots.forEach(function (b) {
       b.kills = 0;
       b.alive = true;
-      b.hp = b.maxHp;
-      b.armor = b.maxArmor;
+      restoreVitals(b);
       b.deadT = 0;
       b.group.rotation.set(0, b.yaw, 0);
       b.group.visible = true;
