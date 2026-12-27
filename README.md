@@ -9,7 +9,7 @@
 **SHOOTER ARENA · Browser 3D Arena Shooter**
 
 A browser 3D arena shooter inspired by [Cryzen.io](https://cryzen.io): pure front-end, zero build — just open the page and play.
-First-person 3D scenes are rendered with Three.js, and you fight 5 AI opponents in a 60×60 neon arena in a solo deathmatch. First to 20 kills wins.
+First-person 3D scenes are rendered with Three.js, and you fight 5 AI opponents in a 60×60 neon arena in a solo deathmatch. You win at 50 kills; the enemies win at 15 kills.
 
 ### Play Online
 
@@ -41,7 +41,7 @@ First-person 3D scenes are rendered with Three.js, and you fight 5 AI opponents 
 - **Complete combat feedback**: recoil, crosshair spread, hit markers, kill notifications, muzzle flash, tracers, spark particles, red damage vignette, WebAudio synthesized sound effects
 - **Arena**: 60×60 arena + 17 covers / platforms / pillars, neon light strips and a grid floor
 - **HUD**: health and armor bars, ammo, score, timer, live minimap, kill feed
-- **Rules**: 3-minute deathmatch, first to 20 kills wins; if time runs out, the player with more kills wins
+- **Rules**: 3-minute deathmatch; you win at 50 kills and the enemies win at 15 kills; if time runs out, the player with more kills wins
 - **Sensitivity settings**: adjustable in both the start and pause menus, saved automatically in browser local storage
 
 ### Run Locally
@@ -84,7 +84,7 @@ MIT
 **SHOOTER ARENA · ブラウザ 3D アリーナシューター**
 
 [Cryzen.io](https://cryzen.io) にオマージュを捧げたブラウザ 3D アリーナシューター：フロントエンドのみ、ビルド不要、ページを開くだけで遊べます。
-Three.js で一人称 3D シーンを描画し、5 体の AI 相手と 60×60 のネオンアリーナでソロデスマッチを繰り広げます。先に 20 キルを達成した方が勝利です。
+Three.js で一人称 3D シーンを描画し、5 体の AI 相手と 60×60 のネオンアリーナでソロデスマッチを繰り広げます。プレイヤーは 50 キル、敵は 15 キルで勝利です。
 
 ### オンラインプレイ
 
@@ -116,7 +116,7 @@ Three.js で一人称 3D シーンを描画し、5 体の AI 相手と 60×60 �
 - **充実した戦闘フィードバック**：リコイル、クロスヘアのブレ、ヒットマーカー、キル通知、マズルフラッシュ、曳光弾、スパークパーティクル、被弾時の赤い画面、WebAudio による合成効果音
 - **アリーナ**：60×60 のフィールド + 17 個の遮蔽物 / 台座 / 柱、ネオンライトとグリッド床
 - **HUD**：HP バーとアーマーバー、弾薬、スコア、タイマー、リアルタイムミニマップ、キルフィード
-- **ルール**：3 分間のデスマッチ、先に 20 キルで勝利。時間切れの場合はキル数の多い方が勝利
+- **ルール**：3 分間のデスマッチ。プレイヤーは 50 キル、敵は 15 キルで勝利。時間切れの場合はキル数の多い方が勝利
 - **感度設定**：開始メニューとポーズメニューの両方で調整可能、ブラウザのローカルストレージに自動保存
 
 ### ローカルで実行
@@ -159,7 +159,7 @@ MIT
 **SHOOTER ARENA · 브라우저 3D 아레나 슈터**
 
 [Cryzen.io](https://cryzen.io) 에 오마주를 바치는 브라우저 3D 아레나 슈터: 순수 프런트엔드, 빌드 없음, 웹 페이지를 열면 바로 플레이할 수 있습니다.
-Three.js 로 1인칭 3D 장면을 렌더링하며, 5명의 AI 상대와 60×60 네온 아레나에서 솔로 데스매치를 펼칩니다. 먼저 20킬을 달성하면 승리합니다.
+Three.js 로 1인칭 3D 장면을 렌더링하며, 5명의 AI 상대와 60×60 네온 아레나에서 솔로 데스매치를 펼칩니다. 플레이어는 50킬, 적은 15킬을 달성하면 승리합니다.
 
 ### 온라인 플레이
 
@@ -191,7 +191,7 @@ Three.js 로 1인칭 3D 장면을 렌더링하며, 5명의 AI 상대와 60×60 �
 - **완성도 높은 전투 피드백**: 반동, 조준선 퍼짐, 히트 마커, 킬 알림, 총구 화염, 예광탄, 스파크 입자, 피격 시 붉은 화면, WebAudio 합성 효과음
 - **아레나**: 60×60 필드 + 17개 엄폐물 / 단상 / 기둥, 네온 조명과 그리드 바닥
 - **HUD**: 체력 및 방어구 바, 탄약, 점수, 타이머, 실시간 미니맵, 킬 피드
-- **규칙**: 3분 데스매치, 먼저 20킬 달성 시 승리; 시간이 끝나면 킬 수가 많은 쪽이 승리
+- **규칙**: 3분 데스매치; 플레이어는 50킬, 적은 15킬 달성 시 승리; 시간이 끝나면 킬 수가 많은 쪽이 승리
 - **감도 설정**: 시작 메뉴와 일시정지 메뉴 모두에서 조절 가능, 브라우저 로컬 저장소에 자동 저장
 
 ### 로컬 실행
@@ -234,7 +234,7 @@ MIT
 **SHOOTER ARENA · 浏览器 3D 竞技射击**
 
 一个致敬 [Cryzen.io](https://cryzen.io) 的浏览器 3D 竞技场射击游戏：纯前端、零构建，打开网页即可游玩。
-使用 Three.js 渲染第一人称 3D 场景，自带 5 名 AI 对手，在 60×60 的霓虹竞技场里进行单人死斗，先拿到 20 杀获胜。
+使用 Three.js 渲染第一人称 3D 场景，自带 5 名 AI 对手，在 60×60 的霓虹竞技场里进行单人死斗，我方先拿到 50 杀获胜，敌方先拿到 15 杀获胜。
 
 ### 在线游玩
 
@@ -266,7 +266,7 @@ MIT
 - **完整的战斗反馈**：后坐力、准星散布、命中标记、击杀提示、枪口火焰、曳光弹、火花粒子、受击红屏、WebAudio 合成音效
 - **竞技场**：60×60 场地 + 17 个掩体 / 高台 / 立柱，霓虹灯带与网格地面
 - **HUD**：血条、护甲条、弹药、比分、倒计时、实时小地图、击杀播报
-- **规则**：3 分钟死斗，先达成 20 杀获胜；时间耗尽则击杀数高者获胜
+- **规则**：3 分钟死斗，我方先达成 50 杀获胜、敌方先达成 15 杀获胜；时间耗尽则击杀数高者获胜
 - **灵敏度设置**：开始菜单与暂停菜单均可调节，自动保存到浏览器本地
 
 ### 本地运行

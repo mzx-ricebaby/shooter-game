@@ -37,7 +37,8 @@
   var WALL_H = 6;
   var PLAYER_RADIUS = 0.45;
   var EYE_HEIGHT = 1.7;
-  var TARGET_KILLS = 20;
+  var PLAYER_TARGET_KILLS = 50;
+  var BOT_TARGET_KILLS = 15;
   var MATCH_TIME = 180;     // 秒
   var BOT_COUNT = 5;
   var BASE_FOV = 78;        // 基础垂直视野
@@ -1196,8 +1197,10 @@
     reloadHint: $('reloadHint'),
     deathMsg: $('deathMsg'),
     overlay: $('overlay'),
-    ovCard: $('ovCard')
+    ovCard: $('ovCard'),
+    goalHint: $('goalHint')
   };
+  if (ui.goalHint) ui.goalHint.textContent = '我方 ' + PLAYER_TARGET_KILLS + ' 杀 / 敌方 ' + BOT_TARGET_KILLS + ' 杀获胜';
   var minimapCtx = ui.minimap.getContext('2d');
   var slotEls = ui.weaponSlots.querySelectorAll('span');
 
@@ -1529,7 +1532,7 @@
     ui.overlay.classList.remove('hidden');
     ui.ovCard.innerHTML = '' +
       '<div class="logo">SHOOTER<span>ARENA</span></div>' +
-      '<p class="sub">浏览器 3D 竞技射击 · 单人死斗<br>与 ' + BOT_COUNT + ' 名对手同场竞技，先拿到 ' + TARGET_KILLS + ' 杀获胜</p>' +
+      '<p class="sub">浏览器 3D 竞技射击 · 单人死斗<br>与 ' + BOT_COUNT + ' 名对手同场竞技，我方先拿到 ' + PLAYER_TARGET_KILLS + ' 杀获胜（敌方 ' + BOT_TARGET_KILLS + ' 杀）</p>' +
       controlsHTML() +
       difficultyHTML() +
       '<div class="sens-row">' +
@@ -1569,10 +1572,10 @@
     var title, sub;
     if (result === 'win') {
       title = '<div class="end-title win">胜利</div>';
-      sub = '你率先达成 ' + TARGET_KILLS + ' 杀，统治了竞技场！';
+      sub = '你率先达成 ' + PLAYER_TARGET_KILLS + ' 杀，统治了竞技场！';
     } else if (result === 'lose') {
       title = '<div class="end-title lose">失败</div>';
-      sub = '对手抢先达成了 ' + TARGET_KILLS + ' 杀，再来一局吧！';
+      sub = '对手抢先达成了 ' + BOT_TARGET_KILLS + ' 杀，再来一局吧！';
     } else {
       title = '<div class="end-title tie">平局</div>';
       sub = '时间到，双方都没能拉开差距。';
@@ -1819,8 +1822,8 @@
     if (game.state !== 'playing') return;
     var topBot = getTopBot();
     var result;
-    if (player.kills >= TARGET_KILLS) result = 'win';
-    else if (topBot.kills >= TARGET_KILLS) result = 'lose';
+    if (player.kills >= PLAYER_TARGET_KILLS) result = 'win';
+    else if (topBot.kills >= BOT_TARGET_KILLS) result = 'lose';
     else result = player.kills > topBot.kills ? 'win' : (player.kills < topBot.kills ? 'lose' : 'tie');
 
     game.state = 'over';
@@ -2036,7 +2039,7 @@
       syncScoreUI();
       // 击杀时爆点火花
       addSparks(bot.pos.clone().setY(1.1), new THREE.Color(bot.color).getHex());
-      if (player.kills >= TARGET_KILLS) {
+      if (player.kills >= PLAYER_TARGET_KILLS) {
         endMatch();
       }
     } else {
@@ -2071,7 +2074,7 @@
       ui.deathMsg.innerHTML = msg;
       ui.deathMsg.classList.remove('hidden');
       syncScoreUI();
-      if (source && source.kills >= TARGET_KILLS) {
+      if (source && source.kills >= BOT_TARGET_KILLS) {
         syncHUD();
         endMatch();
       }
@@ -2571,6 +2574,8 @@
     damagePlayer: damagePlayer,
     damageBot: damageBot,
     updateMedkits: updateMedkits,
+    PLAYER_TARGET_KILLS: PLAYER_TARGET_KILLS,
+    BOT_TARGET_KILLS: BOT_TARGET_KILLS,
     WEAPONS: WEAPONS,
     playerShotSpread: playerShotSpread,
     updateBotAI: updateBotAI
