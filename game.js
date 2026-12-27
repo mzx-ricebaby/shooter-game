@@ -39,8 +39,6 @@
   var EYE_HEIGHT = 1.7;
   var PLAYER_TARGET_KILLS = 50;
   var BOT_TARGET_KILLS = 15;
-  var RESPAWN_INVULN_TIME = 5;
-  var RESPAWN_SPEED_BOOST_TIME = 5;
   var RESPAWN_SPEED_MUL = 3;
   var MATCH_TIME = 180;     // 秒
   var BOT_COUNT = 5;
@@ -651,8 +649,7 @@
     deaths: 0,
     respawnT: 0,
     deathBy: '',
-    invulnT: 0,
-    speedBoostT: 0,
+    respawnProtect: false,
     lastHurt: -99,
     recoilPitch: 0,
     recoilYaw: 0,
@@ -1697,9 +1694,8 @@
     player.onGround = true;
     restoreVitals(player);
     player.alive = true;
-    // 复活后获得 5 秒无敌与 3 倍移速加成（首次开局不生效）
-    player.invulnT = initial ? 0 : RESPAWN_INVULN_TIME;
-    player.speedBoostT = initial ? 0 : RESPAWN_SPEED_BOOST_TIME;
+    // 复活后进入保护状态：无敌、敌方不可见、3 倍移速，直到第一次开火结束
+    player.respawnProtect = !initial;
     player.recoilPitch = 0;
     player.recoilYaw = 0;
     player.spreadKick = 0;
@@ -1808,8 +1804,7 @@
     resetAim();
     player.alive = true;
     restoreVitals(player);
-    player.invulnT = 0;
-    player.speedBoostT = 0;
+    player.respawnProtect = false;
     resetMedkits();
     updateHealHint('');
     ui.crosshair.style.display = '';
@@ -1918,6 +1913,8 @@
 
     st.ammo--;
     st.cooldown = w.rate;
+    // 第一次开火后结束复活保护（无敌、隐身与加速同时失效）
+    player.respawnProtect = false;
 
     var spread = playerShotSpread(w);
     var kick = w.kick * (1 - 0.28 * aimT);
@@ -2058,7 +2055,7 @@
   }
 
   function damagePlayer(dmg, source) {
-    if (!player.alive || game.state !== 'playing' || player.invulnT > 0) return;
+    if (!player.alive || game.state !== 'playing' || player.respawnProtect) return;
     var rawDmg = dmg;
     dmg = absorbArmor(player, dmg);
     player.hp -= dmg;
@@ -2119,7 +2116,7 @@
     addTracer(from, end, 0xff6a5a);
     AudioSys.botShoot(dist);
 
-    if (!hitWall && player.alive && !(player.invulnT > 0)) {
+    if (!hitWall && player.alive && !player.respawnProtect) {
       var speed = Math.hypot(player.vel.x, player.vel.z);
       var hitChance = clamp(0.5 - dist * 0.011, 0.1, 0.46) * diff.accMul;
       if (speed > 6) hitChance *= 0.65;
@@ -2149,7 +2146,7 @@
     var eyePlayer = new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z);
     var los = false;
     // 复活保护期间玩家处于隐身状态，敌方无法发现、瞄准或开火
-    var playerVisible = player.alive && !(player.invulnT > 0);
+    var playerVisible = player.alive && !player.respawnProtect;
 
     if (playerVisible && dist < 42) {
       var dir = eyePlayer.clone().sub(eyeBot);
@@ -2245,12 +2242,6 @@
   // 玩家更新
   // ============================================================
   function updatePlayer(dt) {
-    // 复活保护计时（仅在存活时推进）
-    if (player.alive) {
-      if (player.invulnT > 0) player.invulnT = Math.max(0, player.invulnT - dt);
-      if (player.speedBoostT > 0) player.speedBoostT = Math.max(0, player.speedBoostT - dt);
-    }
-
     // 受伤回血（脱离战斗后缓慢恢复；血包可更快回复）
     if (player.alive && game.clockTime - player.lastHurt > 5 && player.hp < player.maxHp) {
       player.hp = Math.min(player.maxHp, player.hp + 9 * dt);
@@ -2277,7 +2268,7 @@
     var moving = f !== 0 || r !== 0;
     var sprint = (keys['ShiftLeft'] || keys['ShiftRight']) && f > 0;
     var aimSpeedMul = 1 - (1 - WEAPONS[curWeapon].aimSpeed) * aimT;
-    var respawnSpeedMul = player.speedBoostT > 0 ? RESPAWN_SPEED_MUL : 1;
+    var respawnSpeedMul = player.respawnProtect ? RESPAWN_SPEED_MUL : 1;
     var speed = moving ? (sprint ? 8.8 : 6.2) * aimSpeedMul * respawnSpeedMul : 0;
     var len = Math.hypot(f, r) || 1;
     f /= len; r /= len;
@@ -2598,6 +2589,7 @@
     WEAPONS: WEAPONS,
     playerShotSpread: playerShotSpread,
     updateBotAI: updateBotAI,
-    updatePlayer: updatePlayer
+    updatePlayer: updatePlayer,
+    tryShoot: tryShoot
   };
 })();
