@@ -461,6 +461,50 @@ kbd {
 }
 #sensVal { flex: 0 0 auto; width: 38px; text-align: right; color: var(--ink); font-weight: 700; }
 
+.diff-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.diff-row label { flex: 0 0 auto; }
+.diff-pills {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 6px;
+}
+.diff-pill {
+  appearance: none;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  font: 700 12px/1 var(--font);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.diff-pill:hover { color: var(--ink); background: rgba(255, 255, 255, 0.1); }
+.diff-pill.active {
+  background: rgba(45, 217, 255, 0.16);
+  border-color: rgba(45, 217, 255, 0.55);
+  color: var(--cyan);
+  box-shadow: inset 0 0 14px rgba(45, 217, 255, 0.2);
+}
+.diff-desc {
+  margin: 0 0 16px;
+  font-size: 12px;
+  color: rgba(143, 160, 189, 0.85);
+  text-align: left;
+  min-height: 16px;
+  line-height: 1.4;
+}
+
 .btn {
   appearance: none;
   border: 1px solid var(--line);

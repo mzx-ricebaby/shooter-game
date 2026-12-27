@@ -127,6 +127,21 @@
     { name: '幽魂', color: 0xc07dff }
   ];
 
+  // 难度等级（依次递增）：影响机器人的命中率、伤害、射速、移速、反应与交战距离
+  // 基准值（dmg/spread/acc/fire/speed/turn = 1）对应 High 等级
+  var DIFFICULTIES = [
+    { id: 'low', label: 'Low', desc: '轻松热身：反应慢、散布大、伤害低',
+      dmgMul: 0.6, accMul: 0.72, spreadMul: 1.55, fireMul: 1.45, burstMul: 0.75, speedMul: 0.82, turnMul: 0.72, range: 24, react: 0.75 },
+    { id: 'mid', label: 'Mid', desc: '普通难度：略有压力',
+      dmgMul: 0.82, accMul: 0.88, spreadMul: 1.22, fireMul: 1.18, burstMul: 0.9, speedMul: 0.93, turnMul: 0.88, range: 29, react: 0.55 },
+    { id: 'high', label: 'High', desc: '标准难度：与默认手感一致',
+      dmgMul: 1.0, accMul: 1.0, spreadMul: 1.0, fireMul: 1.0, burstMul: 1.0, speedMul: 1.0, turnMul: 1.0, range: 34, react: 0.35 },
+    { id: 'xhigh', label: 'Xhigh', desc: '高难度：更准、更快、更痛',
+      dmgMul: 1.22, accMul: 1.12, spreadMul: 0.8, fireMul: 0.85, burstMul: 1.1, speedMul: 1.08, turnMul: 1.15, range: 38, react: 0.2 },
+    { id: 'max', label: 'Max', desc: '极限挑战：枪法凶悍、反应极快',
+      dmgMul: 1.5, accMul: 1.26, spreadMul: 0.62, fireMul: 0.7, burstMul: 1.25, speedMul: 1.16, turnMul: 1.3, range: 42, react: 0.08 }
+  ];
+
   var WORLD_UP = new THREE.Vector3(0, 1, 0);
 
   // ============================================================
@@ -508,6 +523,7 @@
     state: 'menu', // menu | playing | paused | over
     time: MATCH_TIME,
     sens: 1,
+    difficulty: 2, // 0 Low / 1 Mid / 2 High / 3 Xhigh / 4 Max（默认 High）
     clockTime: 0,
     hideEnemyHud: false
   };
@@ -516,6 +532,12 @@
   try {
     var savedSens = parseFloat(localStorage.getItem('shooter.sens'));
     if (isFinite(savedSens) && savedSens > 0.2 && savedSens < 4) game.sens = savedSens;
+    var savedDiff = localStorage.getItem('shooter.difficulty');
+    if (savedDiff) {
+      for (var di = 0; di < DIFFICULTIES.length; di++) {
+        if (DIFFICULTIES[di].id === savedDiff) { game.difficulty = di; break; }
+      }
+    }
   } catch (e) { /* ignore */ }
 
   // ============================================================
@@ -1286,6 +1308,30 @@
       '</div>';
   }
 
+  function difficultyHTML() {
+    var h = '<div class="diff-row">' +
+      '<label>难度</label>' +
+      '<div class="diff-pills">';
+    for (var i = 0; i < DIFFICULTIES.length; i++) {
+      h += '<button type="button" class="diff-pill' + (i === game.difficulty ? ' active' : '') + '" data-diff="' + i + '">' + DIFFICULTIES[i].label + '</button>';
+    }
+    h += '</div></div>';
+    h += '<div class="diff-desc" id="diffDesc">' + DIFFICULTIES[game.difficulty].desc + '</div>';
+    return h;
+  }
+
+  function setDifficulty(i) {
+    if (!(i >= 0 && i < DIFFICULTIES.length)) return;
+    game.difficulty = i;
+    try { localStorage.setItem('shooter.difficulty', DIFFICULTIES[i].id); } catch (err) { /* ignore */ }
+    var pills = ui.ovCard.querySelectorAll('.diff-pill');
+    for (var k = 0; k < pills.length; k++) {
+      pills[k].classList.toggle('active', parseInt(pills[k].getAttribute('data-diff'), 10) === i);
+    }
+    var desc = ui.ovCard.querySelector('#diffDesc');
+    if (desc) desc.textContent = DIFFICULTIES[i].desc;
+  }
+
   function showStartOverlay() {
     game.state = 'menu';
     ui.hud.classList.add('hidden');
@@ -1294,6 +1340,7 @@
       '<div class="logo">SHOOTER<span>ARENA</span></div>' +
       '<p class="sub">浏览器 3D 竞技射击 · 单人死斗<br>与 ' + BOT_COUNT + ' 名对手同场竞技，先拿到 ' + TARGET_KILLS + ' 杀获胜</p>' +
       controlsHTML() +
+      difficultyHTML() +
       '<div class="sens-row">' +
       '  <label for="sens">鼠标灵敏度</label>' +
       '  <input id="sens" type="range" min="30" max="250" step="5" value="' + Math.round(game.sens * 100) + '">' +
@@ -1308,6 +1355,7 @@
     ui.ovCard.innerHTML = '' +
       '<div class="pause-title">已暂停</div>' +
       '<p class="sub">比赛已暂停，点击继续返回战场</p>' +
+      difficultyHTML() +
       '<div class="sens-row">' +
       '  <label for="sens">鼠标灵敏度</label>' +
       '  <input id="sens" type="range" min="30" max="250" step="5" value="' + Math.round(game.sens * 100) + '">' +
@@ -1372,6 +1420,13 @@
   }
 
   ui.ovCard.addEventListener('click', function (e) {
+    if (e.target.closest) {
+      var pill = e.target.closest('[data-diff]');
+      if (pill) {
+        setDifficulty(parseInt(pill.getAttribute('data-diff'), 10));
+        return;
+      }
+    }
     var btn = e.target.closest ? e.target.closest('[data-action]') : null;
     if (!btn) return;
     var action = btn.getAttribute('data-action');
@@ -1784,13 +1839,14 @@
   }
 
   function botShoot(bot, dist) {
+    var diff = DIFFICULTIES[game.difficulty];
     var from = new THREE.Vector3(bot.pos.x, 1.38, bot.pos.z);
     var fx = Math.sin(bot.yaw), fz = Math.cos(bot.yaw);
     from.x += fx * 0.6 + fz * 0.28;
     from.z += fz * 0.6 - fx * 0.28;
 
     var target = new THREE.Vector3(player.pos.x, player.pos.y + 1.35, player.pos.z);
-    var errSpan = 0.5 + dist * 0.05;
+    var errSpan = (0.5 + dist * 0.05) * diff.spreadMul;
     target.x += (Math.random() - 0.5) * errSpan * 2;
     target.z += (Math.random() - 0.5) * errSpan * 2;
     target.y += (Math.random() - 0.5) * errSpan;
@@ -1811,10 +1867,11 @@
 
     if (!hitWall && player.alive) {
       var speed = Math.hypot(player.vel.x, player.vel.z);
-      var hitChance = clamp(0.5 - dist * 0.011, 0.1, 0.46);
+      var hitChance = clamp(0.5 - dist * 0.011, 0.1, 0.46) * diff.accMul;
       if (speed > 6) hitChance *= 0.65;
+      hitChance = clamp(hitChance, 0.03, 0.65);
       if (Math.random() < hitChance) {
-        var dmg = 6 + Math.random() * 5;
+        var dmg = (6 + Math.random() * 5) * diff.dmgMul;
         if (dist < 10) dmg *= 1.2;
         damagePlayer(dmg, bot);
       }
@@ -1829,6 +1886,7 @@
   }
 
   function updateBotAI(bot, dt) {
+    var diff = DIFFICULTIES[game.difficulty];
     // ---- 搜索目标 ----
     var dx = player.pos.x - bot.pos.x;
     var dz = player.pos.z - bot.pos.z;
@@ -1846,12 +1904,15 @@
       var hits = raycaster.intersectObjects(worldTargets, false);
       los = hits.length === 0;
     }
+    var wasLos = bot.los;
     bot.los = los;
 
-    if (los && player.alive && dist < 34) {
+    if (los && player.alive && dist < diff.range) {
       // ---- 交火状态 ----
+      // 刚发现目标时按难度给出反应延迟
+      if (!wasLos) bot.fireT = diff.react;
       var desiredYaw = Math.atan2(dx, dz);
-      bot.yaw = turnToward(bot.yaw, desiredYaw, 7 * dt);
+      bot.yaw = turnToward(bot.yaw, desiredYaw, 7 * diff.turnMul * dt);
 
       bot.strafeT -= dt;
       if (bot.strafeT <= 0) {
@@ -1863,7 +1924,7 @@
       var px = -nz * bot.strafeSign;
       var pz = nx * bot.strafeSign;
       var approach = dist > 17 ? 1 : (dist < 7 ? -1 : 0.15);
-      botMove(bot, nx * approach * 0.8 + px * 0.85, nz * approach * 0.8 + pz * 0.85, 4.1, dt);
+      botMove(bot, nx * approach * 0.8 + px * 0.85, nz * approach * 0.8 + pz * 0.85, 4.1 * diff.speedMul, dt);
 
       bot.fireT -= dt;
       if (bot.burstLeft > 0) {
@@ -1874,9 +1935,9 @@
           bot.burstT = 0.13;
         }
       } else if (bot.fireT <= 0) {
-        bot.burstLeft = 3;
+        bot.burstLeft = Math.max(1, Math.round(3 * diff.burstMul));
         bot.burstT = 0.05;
-        bot.fireT = rand(0.75, 1.4);
+        bot.fireT = rand(0.75, 1.4) * diff.fireMul;
         bot.strafeT = Math.min(bot.strafeT, 0.55);
       }
     } else {
@@ -1888,8 +1949,8 @@
       if (tdist < 1.1 || bot.stateT <= 0) {
         pickRoamTarget(bot);
       } else {
-        bot.yaw = turnToward(bot.yaw, Math.atan2(tdx, tdz), 3.5 * dt);
-        botMove(bot, tdx, tdz, 3.3, dt);
+        bot.yaw = turnToward(bot.yaw, Math.atan2(tdx, tdz), 3.5 * diff.turnMul * dt);
+        botMove(bot, tdx, tdz, 3.3 * diff.speedMul, dt);
       }
       bot.burstLeft = 0;
       if (bot.fireT > 0.5) bot.fireT = 0.5;
