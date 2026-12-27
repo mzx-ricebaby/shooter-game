@@ -32,13 +32,14 @@ First-person 3D scenes are rendered with Three.js, and you fight 5 AI opponents 
 
 ### Features
 
-- **3 weapons**: assault rifle (full-auto, 30-round magazine; headshots deal 140 damage at close-mid range and 70 at longer range), shotgun (8 pellets, devastating up close; 1.5x on headshots), sniper rifle (slow bolt-action, lethal on any hit)
+- **3 weapons**: assault rifle (full-auto, 30-round magazine; headshots deal 160 damage at close range and 140 at mid-long range), shotgun (8 pellets, devastating up close; 1.5x on headshots), sniper rifle (slow bolt-action, lethal on any hit)
+- **Armor & medkits**: both you and bots have 50 armor that absorbs damage before health; medkit stations around the arena hold 500 durability and restore 30 HP per second after a 3-second delay
 - **5 AI opponents**: they roam, take cover, peek out and trade fire, strafe to dodge, and each has its own health and kill count
-- **5 difficulty levels**: Low / Mid / High / Xhigh / Max — difficulty increases in that order, making bots more accurate, faster, quicker to react and harder-hitting; selectable in the start and pause menus and saved locally
+- **5 difficulty levels**: Low / Mid / High / Xhigh / Max — difficulty increases in that order, making bots more accurate, faster, quicker to react and harder-hitting (every tier has been strengthened); selectable in the start and pause menus and saved locally
 - **ADS on all three weapons (hold right mouse button)**: the rifle / shotgun raise to the shoulder and smoothly align their iron sights (front post + rear sight) with the center of the screen, with 1.25x zoom, tighter spread and slower movement; the sniper rifle raises its scope for a 5x magnified circular scope view (circle + crosshair + center dot)
 - **Complete combat feedback**: recoil, crosshair spread, hit markers, kill notifications, muzzle flash, tracers, spark particles, red damage vignette, WebAudio synthesized sound effects
 - **Arena**: 60×60 arena + 17 covers / platforms / pillars, neon light strips and a grid floor
-- **HUD**: health bar, ammo, score, timer, live minimap, kill feed
+- **HUD**: health and armor bars, ammo, score, timer, live minimap, kill feed
 - **Rules**: 3-minute deathmatch, first to 20 kills wins; if time runs out, the player with more kills wins
 - **Sensitivity settings**: adjustable in both the start and pause menus, saved automatically in browser local storage
 
@@ -105,13 +106,14 @@ Three.js で一人称 3D シーンを描画し、5 体の AI 相手と 60×60 �
 
 ### ゲーム内容
 
-- **3 種類の武器**：アサルトライフル（フルオート、30 発マガジン。ヘッドショットは中近距離 140・中遠距離 70 ダメージ）、ショットガン（8 ペレット、近接戦に強い。ヘッドショット ×1.5）、スナイパーライフル（ボルト操作は遅いが、命中すれば一撃必殺）
+- **3 種類の武器**：アサルトライフル（フルオート、30 発マガジン。ヘッドショットは近距離 160・中遠距離 140 ダメージ）、ショットガン（8 ペレット、近接戦に強い。ヘッドショット ×1.5）、スナイパーライフル（ボルト操作は遅いが、命中すれば一撃必殺）
+- **アーマーと救急パック**：プレイヤーと敵の双方に、HP より先にダメージを吸収する耐久値 50 のアーマーがあります。アリーナ内の救急パックは耐久値 500 を持ち、3 秒の準備後に毎秒 30 HP 回復します
 - **5 体の AI 相手**：徘徊し、遮蔽物を探し、顔を出して撃ち合い、ストレイフで回避します。それぞれ独立した HP とキル数を持ちます
-- **5 段階の難易度**：Low / Mid / High / Xhigh / Max — この順に難しくなり、AI の命中率・移動速度・反応・ダメージが強化されます。開始メニューとポーズメニューで選択でき、ローカルに保存されます
+- **5 段階の難易度**：Low / Mid / High / Xhigh / Max — この順に難しくなり、AI の命中率・移動速度・反応・ダメージが強化されます（全ランクで強化済み）。開始メニューとポーズメニューで選択でき、ローカルに保存されます
 - **3 武器すべてで右クリックの ADS に対応**：アサルトライフル / ショットガンは銃を肩に引き寄せ、機械照準器（フロントサイト + リアサイト）が画面中央にスムーズに合い、視野が 1.25 倍に拡大、弾のブレが収まり移動速度が低下します。スナイパーはスコープを覗き込み、5 倍に拡大された円形スコープ視界（円 + 十字線 + 中央の点）になります
 - **充実した戦闘フィードバック**：リコイル、クロスヘアのブレ、ヒットマーカー、キル通知、マズルフラッシュ、曳光弾、スパークパーティクル、被弾時の赤い画面、WebAudio による合成効果音
 - **アリーナ**：60×60 のフィールド + 17 個の遮蔽物 / 台座 / 柱、ネオンライトとグリッド床
-- **HUD**：HP バー、弾薬、スコア、タイマー、リアルタイムミニマップ、キルフィード
+- **HUD**：HP バーとアーマーバー、弾薬、スコア、タイマー、リアルタイムミニマップ、キルフィード
 - **ルール**：3 分間のデスマッチ、先に 20 キルで勝利。時間切れの場合はキル数の多い方が勝利
 - **感度設定**：開始メニューとポーズメニューの両方で調整可能、ブラウザのローカルストレージに自動保存
 
@@ -178,13 +180,14 @@ Three.js 로 1인칭 3D 장면을 렌더링하며, 5명의 AI 상대와 60×60 �
 
 ### 게임 내용
 
-- **3종 무기**: 돌격소총(완전 자동, 30발 탄창; 헤드샷은 중근거리 140, 중원거리 70 대미지), 산탄총(8개 탄환, 근접 폭발력; 헤드샷 ×1.5), 저격소총(볼트 조작이 느리지만 명중 시 즉사)
+- **3종 무기**: 돌격소총(완전 자동, 30발 탄창; 헤드샷은 근거리 160, 중원거리 140 대미지), 산탄총(8개 탄환, 근접 폭발력; 헤드샷 ×1.5), 저격소총(볼트 조작이 느리지만 명중 시 즉사)
+- **방어구와 구급상자**: 플레이어와 적 모두 체력보다 먼저 피해를 흡수하는 내구도 50의 방어구를 가집니다. 아레나의 구급상자는 내구도 500을 가지며, 3초 대기 후 초당 30 HP를 회복합니다
 - **5명의 AI 상대**: 돌아다니고, 엄폐물을 찾고, 고개를 내밀어 교전하고, 스트레이프로 회피하며, 각자 체력과 킬 수를 가집니다
-- **5단계 난이도**: Low / Mid / High / Xhigh / Max — 이 순서대로 어려워지며 AI의 명중률·이동 속도·반응·대미지가 강해집니다. 시작 메뉴와 일시정지 메뉴에서 선택할 수 있고 로컬에 저장됩니다
+- **5단계 난이도**: Low / Mid / High / Xhigh / Max — 이 순서대로 어려워지며 AI의 명중률·이동 속도·반응·대미지가 강해집니다(모든 등급 강화). 시작 메뉴와 일시정지 메뉴에서 선택할 수 있고 로컬에 저장됩니다
 - **세 무기 모두 오른쪽 클릭 ADS 지원**: 돌격소총 / 산탄총은 총을 어깨에 붙이고 기계식 조준기(전방 가늠쇠 + 후방 가늠자)가 화면 중앙에 부드럽게 정렬되며 시야가 1.25배 확대되고 탄 퍼짐이 줄고 이동 속도가 느려집니다. 저격소총은 스코프를 올려 5배 확대된 원형 스코프 시야(원 + 십자선 + 중앙 점)로 들어갑니다
 - **완성도 높은 전투 피드백**: 반동, 조준선 퍼짐, 히트 마커, 킬 알림, 총구 화염, 예광탄, 스파크 입자, 피격 시 붉은 화면, WebAudio 합성 효과음
 - **아레나**: 60×60 필드 + 17개 엄폐물 / 단상 / 기둥, 네온 조명과 그리드 바닥
-- **HUD**: 체력 바, 탄약, 점수, 타이머, 실시간 미니맵, 킬 피드
+- **HUD**: 체력 및 방어구 바, 탄약, 점수, 타이머, 실시간 미니맵, 킬 피드
 - **규칙**: 3분 데스매치, 먼저 20킬 달성 시 승리; 시간이 끝나면 킬 수가 많은 쪽이 승리
 - **감도 설정**: 시작 메뉴와 일시정지 메뉴 모두에서 조절 가능, 브라우저 로컬 저장소에 자동 저장
 
@@ -251,13 +254,14 @@ MIT
 
 ### 游戏内容
 
-- **3 种武器**：突击步枪（全自动、30 发弹匣；爆头中近距离 140 伤害、中远距离 70 伤害）、霰弹枪（8 颗弹丸、近战爆发；爆头 ×1.5）、狙击枪（拉栓慢、命中即致命）
+- **3 种武器**：突击步枪（全自动、30 发弹匣；爆头近距离 160 伤害、中远距离 140 伤害）、霰弹枪（8 颗弹丸、近战爆发；爆头 ×1.5）、狙击枪（拉栓慢、命中即致命）
+- **护甲与血包**：我方和敌方都有 50 耐久度护甲，会先于生命值吸收伤害；场内的血包有 500 耐久度，靠近后等待 3 秒开始每秒回复 30 生命值
 - **5 名 AI 对手**：会游走、寻找掩体、探头交火、走位躲避，并拥有独立血量与击杀数
-- **5 档难度**：Low / Mid / High / Xhigh / Max，难度依次递增——等级越高，AI 的命中率、移速、反应与伤害越强；可在开始菜单与暂停菜单切换，自动保存到本地
+- **5 档难度**：Low / Mid / High / Xhigh / Max，难度依次递增——等级越高，AI 的命中率、移速、反应与伤害越强（每档均已加强）；可在开始菜单与暂停菜单切换，自动保存到本地
 - **三种武器均支持右键开镜**：步枪 / 霰弹枪端枪收肩、机械瞄具（前准星 + 后照门）平滑对准屏幕中心，视野放大 1.25x，散布收窄、移速降低；狙击枪举镜进入 5x 放大的圆形瞄准镜视野（圆圈 + 十字分划 + 中心点）
 - **完整的战斗反馈**：后坐力、准星散布、命中标记、击杀提示、枪口火焰、曳光弹、火花粒子、受击红屏、WebAudio 合成音效
 - **竞技场**：60×60 场地 + 17 个掩体 / 高台 / 立柱，霓虹灯带与网格地面
-- **HUD**：血条、弹药、比分、倒计时、实时小地图、击杀播报
+- **HUD**：血条、护甲条、弹药、比分、倒计时、实时小地图、击杀播报
 - **规则**：3 分钟死斗，先达成 20 杀获胜；时间耗尽则击杀数高者获胜
 - **灵敏度设置**：开始菜单与暂停菜单均可调节，自动保存到浏览器本地
 
