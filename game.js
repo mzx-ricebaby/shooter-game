@@ -48,6 +48,7 @@
   // 脚步声：敌方看不到 60° 外的玩家，但能听到脚步声并以 30°/秒 转向声源
   var BOT_HEAR_RATE = Math.PI / 6; // 30°/秒
   var BOT_HEAR_RANGE = 30;         // 可听到脚步声的距离
+  var PLAYER_SPEED = 8.8;            // 玩家基础移动速度上限
   var PLAYER_SNEAK_SPEED_MUL = 0.45; // 静步速度：降低 55%
   var PLAYER_STEP_NOISE_TIME = 0.5;  // 每次脚步声可被听到的持续时间（秒）
   var BOT_COUNT = 5;
@@ -2322,7 +2323,7 @@
     var sneak = !!(keys['ShiftLeft'] || keys['ShiftRight']);
     var aimSpeedMul = 1 - (1 - WEAPONS[curWeapon].aimSpeed) * aimT;
     var respawnSpeedMul = player.respawnProtect ? RESPAWN_SPEED_MUL : 1;
-    var speed = moving ? 6.2 * (sneak ? PLAYER_SNEAK_SPEED_MUL : 1) * aimSpeedMul * respawnSpeedMul : 0;
+    var speed = moving ? PLAYER_SPEED * (sneak ? PLAYER_SNEAK_SPEED_MUL : 1) * aimSpeedMul * respawnSpeedMul : 0;
     var len = Math.hypot(f, r) || 1;
     f /= len; r /= len;
 
