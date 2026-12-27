@@ -41,6 +41,7 @@
   var BOT_TARGET_KILLS = 15;
   var RESPAWN_SPEED_MUL = 3;
   var MATCH_TIME = 180;     // 秒
+  var BOT_TURN_RATE = Math.PI / 2; // 敌方转向速度：180°/2 秒 = 90°/秒（弧度/秒）
   var BOT_COUNT = 5;
   var BASE_FOV = 78;        // 基础垂直视野
 
@@ -146,15 +147,15 @@
   // 基准值（dmg/spread/acc/fire/speed/turn = 1）对应 High 等级
   var DIFFICULTIES = [
     { id: 'low', label: 'Low', desc: '轻松热身：反应较慢，但已会主动压迫',
-      dmgMul: 0.8, accMul: 0.86, spreadMul: 1.22, fireMul: 1.18, burstMul: 1.0, speedMul: 0.94, turnMul: 0.88, range: 28, react: 0.5 },
+      dmgMul: 0.8, accMul: 0.86, spreadMul: 1.22, fireMul: 1.18, burstMul: 1.0, speedMul: 0.94, turnMul: 1.0, range: 28, react: 0.5 },
     { id: 'mid', label: 'Mid', desc: '普通难度：交火更积极',
-      dmgMul: 1.05, accMul: 1.02, spreadMul: 0.9, fireMul: 0.92, burstMul: 1.12, speedMul: 1.06, turnMul: 1.04, range: 34, react: 0.34 },
+      dmgMul: 1.05, accMul: 1.02, spreadMul: 0.9, fireMul: 0.92, burstMul: 1.12, speedMul: 1.06, turnMul: 1.0, range: 34, react: 0.34 },
     { id: 'high', label: 'High', desc: '标准难度：强化后的默认强度',
-      dmgMul: 1.3, accMul: 1.15, spreadMul: 0.74, fireMul: 0.78, burstMul: 1.25, speedMul: 1.12, turnMul: 1.18, range: 39, react: 0.2 },
+      dmgMul: 1.3, accMul: 1.15, spreadMul: 0.74, fireMul: 0.78, burstMul: 1.25, speedMul: 1.12, turnMul: 1.0, range: 39, react: 0.2 },
     { id: 'xhigh', label: 'Xhigh', desc: '高难度：更准、更快、更痛',
-      dmgMul: 1.62, accMul: 1.3, spreadMul: 0.56, fireMul: 0.66, burstMul: 1.4, speedMul: 1.21, turnMul: 1.34, range: 43, react: 0.1 },
+      dmgMul: 1.62, accMul: 1.3, spreadMul: 0.56, fireMul: 0.66, burstMul: 1.4, speedMul: 1.21, turnMul: 1.0, range: 43, react: 0.1 },
     { id: 'max', label: 'Max', desc: '极限挑战：枪法凶悍、反应极快',
-      dmgMul: 2.05, accMul: 1.48, spreadMul: 0.42, fireMul: 0.5, burstMul: 1.6, speedMul: 1.32, turnMul: 1.55, range: 48, react: 0.03 }
+      dmgMul: 2.05, accMul: 1.48, spreadMul: 0.42, fireMul: 0.5, burstMul: 1.6, speedMul: 1.32, turnMul: 1.0, range: 48, react: 0.03 }
   ];
 
   var WORLD_UP = new THREE.Vector3(0, 1, 0);
@@ -2165,7 +2166,7 @@
       // 刚发现目标时按难度给出反应延迟
       if (!wasLos) bot.fireT = diff.react;
       var desiredYaw = Math.atan2(dx, dz);
-      bot.yaw = turnToward(bot.yaw, desiredYaw, 7 * diff.turnMul * dt);
+      bot.yaw = turnToward(bot.yaw, desiredYaw, BOT_TURN_RATE * dt);
 
       var wasBursting = bot.burstLeft > 0;
       bot.fireT -= dt;
@@ -2208,7 +2209,7 @@
       if (tdist < 1.1 || bot.stateT <= 0) {
         pickRoamTarget(bot);
       } else {
-        bot.yaw = turnToward(bot.yaw, Math.atan2(tdx, tdz), 3.5 * diff.turnMul * dt);
+        bot.yaw = turnToward(bot.yaw, Math.atan2(tdx, tdz), BOT_TURN_RATE * dt);
         botMove(bot, tdx, tdz, 3.3 * diff.speedMul, dt);
       }
       bot.burstLeft = 0;
