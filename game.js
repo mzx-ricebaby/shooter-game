@@ -1514,6 +1514,15 @@
     player.bobT = 0;
     player.eyeH = EYE_HEIGHT;
     player.lastHurt = -99;
+    // 复活时自动补满所有武器弹匣，并取消进行中的换弹
+    if (!initial) {
+      weaponState.forEach(function (st, i) {
+        st.ammo = WEAPONS[i].magSize;
+        st.cooldown = 0;
+        st.reloading = false;
+        st.reloadT = 0;
+      });
+    }
     ui.deathMsg.classList.add('hidden');
     ui.crosshair.style.display = '';
     hudCache = {};
