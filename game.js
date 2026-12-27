@@ -2119,7 +2119,7 @@
     addTracer(from, end, 0xff6a5a);
     AudioSys.botShoot(dist);
 
-    if (!hitWall && player.alive) {
+    if (!hitWall && player.alive && !(player.invulnT > 0)) {
       var speed = Math.hypot(player.vel.x, player.vel.z);
       var hitChance = clamp(0.5 - dist * 0.011, 0.1, 0.46) * diff.accMul;
       if (speed > 6) hitChance *= 0.65;
@@ -2148,8 +2148,10 @@
     var eyeBot = new THREE.Vector3(bot.pos.x, 1.45, bot.pos.z);
     var eyePlayer = new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z);
     var los = false;
+    // 复活保护期间玩家处于隐身状态，敌方无法发现、瞄准或开火
+    var playerVisible = player.alive && !(player.invulnT > 0);
 
-    if (player.alive && dist < 42) {
+    if (playerVisible && dist < 42) {
       var dir = eyePlayer.clone().sub(eyeBot);
       var dLen = dir.length();
       dir.normalize();
@@ -2161,7 +2163,7 @@
     var wasLos = bot.los;
     bot.los = los;
 
-    if (los && player.alive && dist < diff.range) {
+    if (los && playerVisible && dist < diff.range) {
       // ---- 交火状态 ----
       // 刚发现目标时按难度给出反应延迟
       if (!wasLos) bot.fireT = diff.react;
