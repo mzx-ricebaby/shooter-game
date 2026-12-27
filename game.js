@@ -1568,7 +1568,7 @@
       '<p class="lockhint hidden">浏览器暂时拒绝锁定鼠标，请稍等一秒后再点一次「继续游戏」。</p>';
   }
 
-  function showEndOverlay(result) {
+  function showEndOverlay(result, timeout) {
     game.state = 'over';
     ui.overlay.classList.remove('hidden');
     var top = getTopBot();
@@ -1578,7 +1578,9 @@
       sub = '你率先达成 ' + PLAYER_TARGET_KILLS + ' 杀，统治了竞技场！';
     } else if (result === 'lose') {
       title = '<div class="end-title lose">失败</div>';
-      sub = '对手抢先达成了 ' + BOT_TARGET_KILLS + ' 杀，再来一局吧！';
+      sub = timeout
+        ? '倒计时结束，时间到，我方失败，敌方胜利。'
+        : '对手抢先达成了 ' + BOT_TARGET_KILLS + ' 杀，再来一局吧！';
     } else {
       title = '<div class="end-title tie">平局</div>';
       sub = '时间到，双方都没能拉开差距。';
@@ -1824,12 +1826,13 @@
     showStartOverlay();
   }
 
-  function endMatch() {
+  function endMatch(timeout) {
     if (game.state !== 'playing') return;
     var topBot = getTopBot();
     var result;
     if (player.kills >= PLAYER_TARGET_KILLS) result = 'win';
     else if (topBot.kills >= BOT_TARGET_KILLS) result = 'lose';
+    else if (timeout) result = 'lose'; // 倒计时结束：敌方胜利，我方失败
     else result = player.kills > topBot.kills ? 'win' : (player.kills < topBot.kills ? 'lose' : 'tie');
 
     game.state = 'over';
@@ -1842,7 +1845,7 @@
     }
     ui.deathMsg.classList.add('hidden');
     updateHealHint('');
-    showEndOverlay(result);
+    showEndOverlay(result, timeout);
   }
 
   // ============================================================
@@ -2533,7 +2536,7 @@
       if (game.time <= 0) {
         game.time = 0;
         syncHUD();
-        endMatch();
+        endMatch(true);
       }
 
       updatePlayer(dt);
