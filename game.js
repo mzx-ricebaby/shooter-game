@@ -37,6 +37,7 @@
   var TARGET_KILLS = 20;
   var MATCH_TIME = 180;     // 秒
   var BOT_COUNT = 5;
+  var BASE_FOV = 78;        // 基础垂直视野
 
   var SPAWNS = [
     [24, 24], [-24, 24], [24, -24], [-24, -24],
@@ -87,21 +88,27 @@
       id: 'rifle', name: '突击步枪', auto: true, rate: 0.105,
       damage: 18, spread: 0.011, moveSpread: 0.018, pellets: 1,
       magSize: 30, reloadTime: 1.6, range: 90, kick: 0.011,
-      aimFov: 50, aimSpread: 0.5, aimSpeed: 0.6, aimPos: [0, -0.122, -0.42]
+      aimZoom: 1.25, aimSpread: 0.5, aimSpeed: 0.6, adsRate: 11
     },
     {
       id: 'shotgun', name: '霰弹枪', auto: false, rate: 0.85,
       damage: 11, spread: 0.085, moveSpread: 0.01, pellets: 8,
       magSize: 6, reloadTime: 2.1, range: 30, kick: 0.05,
-      aimFov: 62, aimSpread: 0.72, aimSpeed: 0.68, aimPos: [0.02, -0.128, -0.44]
+      aimZoom: 1.25, aimSpread: 0.72, aimSpeed: 0.68, adsRate: 11
     },
     {
       id: 'sniper', name: '狙击枪', auto: false, rate: 1.25,
       damage: 85, spread: 0.002, moveSpread: 0.03, pellets: 1,
       magSize: 5, reloadTime: 2.5, range: 150, kick: 0.075,
-      aimFov: 20, aimSpread: 0.06, aimSpeed: 0.45, aimPos: [0, -0.118, -0.38]
+      aimZoom: 5, aimSpread: 0.06, aimSpeed: 0.45, adsRate: 8
     }
   ];
+
+  // 开镜放大倍率 → 垂直 FOV（相对基础视野换算）
+  function fovForZoom(zoom) {
+    return 2 * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) / zoom) * 180 / Math.PI;
+  }
+  WEAPONS.forEach(function (w) { w.aimFov = fovForZoom(w.aimZoom); });
 
   var BOT_DEFS = [
     { name: '暗影', color: 0xff5470 },
@@ -112,7 +119,6 @@
   ];
 
   var WORLD_UP = new THREE.Vector3(0, 1, 0);
-  var BASE_FOV = 78;
 
   // ============================================================
   // 渲染器 / 场景 / 相机
@@ -475,6 +481,7 @@
   var aiming = false;
   var aimT = 0;
   var scopeShown = false;
+  var scopeAlpha = 0;
 
   var game = {
     state: 'menu', // menu | playing | paused | over
@@ -502,12 +509,16 @@
     return m;
   }
 
+  // 构建第一人称枪械模型
+  // basePos/baseRot 为腰射姿态，aimPos/aimRot 为开镜姿态；
+  // 开镜姿态保证机械瞄具（前准星 + 后照门）或狙击镜轴线正好落在相机中心（x=0, y=0）
   function buildGun(kind) {
     var g = new THREE.Group();
     var bodyMat = new THREE.MeshStandardMaterial({ color: 0x222c40, roughness: 0.58, metalness: 0.45 });
     var darkMat = new THREE.MeshStandardMaterial({ color: 0x0f1420, roughness: 0.55, metalness: 0.5 });
     var accentMat = new THREE.MeshBasicMaterial({ color: 0x1493b3 });
-    var muzzlePos, basePos;
+    var sightMat = new THREE.MeshBasicMaterial({ color: 0xffb547 });
+    var muzzlePos, basePos, baseRot, aimPos, aimRot;
 
     if (kind === 'rifle') {
       g.add(boxMesh(0.085, 0.11, 0.52, bodyMat, 0, 0, -0.08));
@@ -517,8 +528,16 @@
       g.add(boxMesh(0.075, 0.11, 0.24, bodyMat, 0, -0.02, 0.3));
       g.add(boxMesh(0.09, 0.022, 0.26, accentMat, 0, 0.068, -0.12));
       g.add(boxMesh(0.05, 0.06, 0.1, darkMat, 0, 0.085, -0.02));
+      // 机械瞄具：后照门（缺口）+ 前准星
+      g.add(boxMesh(0.012, 0.028, 0.02, darkMat, -0.016, 0.126, 0.02));
+      g.add(boxMesh(0.012, 0.028, 0.02, darkMat, 0.016, 0.126, 0.02));
+      g.add(boxMesh(0.016, 0.03, 0.03, darkMat, 0, 0.048, -0.62));
+      g.add(boxMesh(0.008, 0.076, 0.008, sightMat, 0, 0.101, -0.62));
       muzzlePos = new THREE.Vector3(0, 0.012, -0.72);
       basePos = new THREE.Vector3(0.27, -0.25, -0.5);
+      baseRot = new THREE.Vector3(0, 0.075, 0.05);
+      aimPos = new THREE.Vector3(0, -0.14, -0.48);
+      aimRot = new THREE.Vector3(0, 0, 0);
     } else if (kind === 'shotgun') {
       g.add(boxMesh(0.1, 0.12, 0.5, bodyMat, 0, 0, -0.05));
       g.add(boxMesh(0.055, 0.055, 0.46, darkMat, 0, 0.03, -0.5));
@@ -526,8 +545,18 @@
       g.add(boxMesh(0.08, 0.13, 0.26, bodyMat, 0, -0.06, 0.3));
       g.add(boxMesh(0.075, 0.15, 0.08, darkMat, 0, -0.12, 0.14));
       g.add(boxMesh(0.105, 0.022, 0.24, accentMat, 0, 0.072, -0.06));
+      // 机械瞄具：后缺口 + 前准星珠
+      g.add(boxMesh(0.014, 0.03, 0.02, darkMat, -0.02, 0.081, 0.02));
+      g.add(boxMesh(0.014, 0.03, 0.02, darkMat, 0.02, 0.081, 0.02));
+      g.add(boxMesh(0.012, 0.034, 0.02, darkMat, 0, 0.064, -0.7));
+      var bead = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), sightMat);
+      bead.position.set(0, 0.085, -0.7);
+      g.add(bead);
       muzzlePos = new THREE.Vector3(0, 0.03, -0.74);
       basePos = new THREE.Vector3(0.28, -0.26, -0.47);
+      baseRot = new THREE.Vector3(0, 0.08, 0.055);
+      aimPos = new THREE.Vector3(0, -0.096, -0.48);
+      aimRot = new THREE.Vector3(0, 0, 0);
     } else {
       g.add(boxMesh(0.08, 0.1, 0.56, bodyMat, 0, 0, 0.02));
       g.add(boxMesh(0.036, 0.036, 0.62, darkMat, 0, 0.012, -0.56));
@@ -544,14 +573,21 @@
       g.add(boxMesh(0.085, 0.02, 0.2, accentMat, 0, 0.062, -0.2));
       muzzlePos = new THREE.Vector3(0, 0.012, -0.88);
       basePos = new THREE.Vector3(0.24, -0.25, -0.4);
+      baseRot = new THREE.Vector3(0, 0.07, 0.05);
+      // 举镜时让瞄准镜轴线对齐画面中心，再过渡到 2D 瞄准镜遮罩
+      aimPos = new THREE.Vector3(0, -0.115, -0.2);
+      aimRot = new THREE.Vector3(0, 0, 0);
     }
-    return { group: g, muzzlePos: muzzlePos, basePos: basePos };
+    return {
+      group: g, muzzlePos: muzzlePos,
+      basePos: basePos, baseRot: baseRot,
+      aimPos: aimPos, aimRot: aimRot
+    };
   }
 
   var gunModels = WEAPONS.map(function (w) {
     var model = buildGun(w.id);
     model.group.visible = false;
-    model.aimPos = new THREE.Vector3(w.aimPos[0], w.aimPos[1], w.aimPos[2]);
     gunRoot.add(model.group);
     return model;
   });
@@ -1336,8 +1372,10 @@
     aiming = false;
     aimT = 0;
     scopeShown = false;
+    scopeAlpha = 0;
     ui.scopeOverlay.classList.add('hidden');
     ui.scopeOverlay.style.opacity = '0';
+    ui.scopeOverlay.style.setProperty('--scopeScale', '1.14');
     if (Math.abs(camera.fov - BASE_FOV) > 0.01) {
       camera.fov = BASE_FOV;
       camera.updateProjectionMatrix();
@@ -1521,12 +1559,17 @@
     weaponState[curWeapon].reloading = false;
     curWeapon = i;
     switchBlend = 1;
+    // 切枪后重新做一次举镜动作（避免狙击镜瞬间出现）
+    if (aimT > 0) aimT = Math.min(aimT, 0.2);
     AudioSys.switchWeapon();
     syncWeaponUI();
   }
 
   function triggerMuzzleFlash() {
     var model = gunModels[curWeapon];
+    // 挂到当前武器模型下，使枪口火光跟随武器姿态（开镜、腰射、切枪）
+    if (muzzleFlash.parent !== model.group) model.group.add(muzzleFlash);
+    if (muzzleLight.parent !== model.group) model.group.add(muzzleLight);
     muzzleFlash.position.copy(model.muzzlePos);
     var s = rand(0.32, 0.5);
     muzzleFlash.scale.set(s, s, 1);
@@ -1950,7 +1993,7 @@
     var w = WEAPONS[curWeapon];
     var canAim = aiming && player.alive && game.state === 'playing';
     var target = canAim ? 1 : 0;
-    aimT += (target - aimT) * (1 - Math.exp(-15 * dt));
+    aimT += (target - aimT) * (1 - Math.exp(-w.adsRate * dt));
     if (Math.abs(target - aimT) < 0.003) aimT = target;
 
     // 视野缩放
@@ -1960,17 +2003,23 @@
       camera.updateProjectionMatrix();
     }
 
-    // 狙击镜遮罩
-    var wantScope = curWeapon === 2 && aimT > 0.32 && player.alive && game.state === 'playing';
+    // 狙击镜遮罩：举镜到位后淡入（圆圈 + 十字分划 + 中心点），带轻微缩放
+    var wantScope = curWeapon === 2 && aimT > 0.55 && player.alive && game.state === 'playing';
     if (wantScope !== scopeShown) {
       scopeShown = wantScope;
       if (wantScope) ui.scopeOverlay.classList.remove('hidden');
       else ui.scopeOverlay.classList.add('hidden');
     }
     if (scopeShown) {
-      ui.scopeOverlay.style.opacity = clamp((aimT - 0.32) / 0.55, 0, 1).toFixed(2);
+      var alpha = clamp((aimT - 0.55) / 0.4, 0, 1);
+      var ease = 1 - Math.pow(1 - alpha, 3);
+      scopeAlpha = ease;
+      ui.scopeOverlay.style.opacity = ease.toFixed(2);
+      ui.scopeOverlay.style.setProperty('--scopeScale', (1.14 - 0.14 * ease).toFixed(3));
     } else {
+      scopeAlpha = 0;
       ui.scopeOverlay.style.opacity = '0';
+      ui.scopeOverlay.style.setProperty('--scopeScale', '1.14');
     }
   }
 
@@ -1985,31 +2034,39 @@
     camera.rotation.y = player.yaw + player.recoilYaw;
     camera.rotation.z = 0;
 
-    // 枪械动画（开镜时收枪，狙击镜遮罩下隐藏枪械）
-    gunRoot.visible = player.alive && game.state !== 'menu' && !scopeShown;
+    // 枪械动画（开镜时收枪并让瞄具对准画面中心，狙击镜遮罩淡入完成后隐藏枪械）
+    gunRoot.visible = player.alive && game.state !== 'menu' && !(scopeShown && scopeAlpha > 0.5);
     if (player.alive && game.state === 'playing') {
       var model = gunModels[curWeapon];
       gunKick *= Math.exp(-11 * dt);
       reloadBlend += ((weaponState[curWeapon].reloading ? 1 : 0) - reloadBlend) * (1 - Math.exp(-10 * dt));
       switchBlend *= Math.exp(-9 * dt);
 
-      var bobScale = 1 - 0.85 * aimT;
+      // 开镜姿态缓动：端枪先稳后定，机械瞄具最终精确落在屏幕中心
+      var pose = aimT * aimT * (3 - 2 * aimT);
+      // 举镜过程中带一点侧倾和上抬弧线，端平后归零
+      var arc = Math.sin(Math.PI * pose);
+      var tilt = arc * 0.05;
+      var lift = arc * 0.01;
+
+      var bobScale = 1 - 0.9 * aimT;
       var bx = Math.sin(player.bobT) * 0.009 * bobScale;
       var by = Math.abs(Math.cos(player.bobT)) * 0.009 * bobScale;
 
-      var ax = model.basePos.x + (model.aimPos.x - model.basePos.x) * aimT;
-      var ay = model.basePos.y + (model.aimPos.y - model.basePos.y) * aimT;
-      var az = model.basePos.z + (model.aimPos.z - model.basePos.z) * aimT;
+      var ax = model.basePos.x + (model.aimPos.x - model.basePos.x) * pose;
+      var ay = model.basePos.y + (model.aimPos.y - model.basePos.y) * pose;
+      var az = model.basePos.z + (model.aimPos.z - model.basePos.z) * pose;
 
       gunRoot.position.set(
         ax + bx,
-        ay - by - reloadBlend * 0.16 - switchBlend * 0.22,
+        ay - by + lift - reloadBlend * 0.16 - switchBlend * 0.22,
         az + gunKick * 0.085 * (1 - 0.35 * aimT)
       );
       gunRoot.rotation.set(
-        -reloadBlend * 0.55 - switchBlend * 0.35 - gunKick * 0.05 * (1 - 0.4 * aimT),
-        reloadBlend * 0.2,
-        reloadBlend * 0.35
+        model.baseRot.x + (model.aimRot.x - model.baseRot.x) * pose
+          - reloadBlend * 0.55 - switchBlend * 0.35 - gunKick * 0.05 * (1 - 0.4 * aimT),
+        model.baseRot.y + (model.aimRot.y - model.baseRot.y) * pose + reloadBlend * 0.2,
+        model.baseRot.z + (model.aimRot.z - model.baseRot.z) * pose + reloadBlend * 0.35 + tilt
       );
     }
   }
@@ -2022,6 +2079,8 @@
     gap += w.spread * 120 * (1 - 0.5 * aimT);
     gap *= (1 - 0.55 * aimT);
     ui.crosshair.style.setProperty('--gap', gap.toFixed(1) + 'px');
+    // 开镜后淡化准星，让机械瞄具接管瞄准
+    ui.crosshair.style.opacity = (1 - 0.8 * aimT).toFixed(2);
     ui.crosshair.style.display = (player.alive && !scopeShown) ? '' : 'none';
     // 命中标记衰减
     if (hitmarkerTimer > 0) {
