@@ -41,7 +41,8 @@
   var BOT_TARGET_KILLS = 15;
   var RESPAWN_SPEED_MUL = 3;
   var MATCH_TIME = 300;     // 秒（5 分钟）
-  var BOT_TURN_RATE = Math.PI / 2; // 敌方转向速度：180°/2 秒 = 90°/秒（弧度/秒）
+  var BOT_TURN_RATE = Math.PI / 2; // 游走转向速度：180°/2 秒 = 90°/秒（弧度/秒）
+  var BOT_COMBAT_TURN_RATE = Math.PI * 2; // 交火转向速度（玩家在正面 60° 内时）：360°/秒（弧度/秒）
   // 敌方开火条件：目标需在正面 ±60° 范围内才会被发现/转向；转向对准（正对玩家）后才能开火
   var BOT_FIRE_HALF_ANGLE = Math.PI / 3;
   var BOT_FIRE_FRONT_COS = Math.cos(BOT_FIRE_HALF_ANGLE);
@@ -2210,7 +2211,7 @@
       // 刚发现目标时按难度给出反应延迟
       if (!wasLos) bot.fireT = diff.react;
       var desiredYaw = Math.atan2(dx, dz);
-      bot.yaw = turnToward(bot.yaw, desiredYaw, BOT_TURN_RATE * dt);
+      bot.yaw = turnToward(bot.yaw, desiredYaw, BOT_COMBAT_TURN_RATE * dt);
 
       var wasBursting = bot.burstLeft > 0;
       bot.fireT -= dt;
