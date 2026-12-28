@@ -155,16 +155,16 @@
   // 难度等级（依次递增）：影响机器人的命中率、伤害、射速、移速、反应与交战距离
   // 基准值（dmg/spread/acc/fire/speed/turn = 1）对应 High 等级
   var DIFFICULTIES = [
-    { id: 'low', label: 'Low', desc: '轻松热身：反应较慢，但已会主动压迫',
-      dmgMul: 0.8, accMul: 0.86, spreadMul: 1.22, fireMul: 1.18, burstMul: 1.0, speedMul: 0.94, turnMul: 1.0, range: 28, react: 0.5 },
+    { id: 'low', label: 'Low', desc: '轻松热身：反应稍慢，但已会主动压迫',
+      dmgMul: 0.95, accMul: 0.95, spreadMul: 1.05, fireMul: 1.02, burstMul: 1.15, speedMul: 1.0, turnMul: 1.0, range: 32, react: 0.38 },
     { id: 'mid', label: 'Mid', desc: '普通难度：交火更积极',
-      dmgMul: 1.05, accMul: 1.02, spreadMul: 0.9, fireMul: 0.92, burstMul: 1.12, speedMul: 1.06, turnMul: 1.0, range: 34, react: 0.34 },
+      dmgMul: 1.2, accMul: 1.1, spreadMul: 0.8, fireMul: 0.82, burstMul: 1.25, speedMul: 1.1, turnMul: 1.0, range: 38, react: 0.26 },
     { id: 'high', label: 'High', desc: '标准难度：强化后的默认强度',
-      dmgMul: 1.3, accMul: 1.15, spreadMul: 0.74, fireMul: 0.78, burstMul: 1.25, speedMul: 1.12, turnMul: 1.0, range: 39, react: 0.2 },
+      dmgMul: 1.5, accMul: 1.25, spreadMul: 0.64, fireMul: 0.68, burstMul: 1.4, speedMul: 1.18, turnMul: 1.0, range: 43, react: 0.15 },
     { id: 'xhigh', label: 'Xhigh', desc: '高难度：更准、更快、更痛',
-      dmgMul: 1.62, accMul: 1.3, spreadMul: 0.56, fireMul: 0.66, burstMul: 1.4, speedMul: 1.21, turnMul: 1.0, range: 43, react: 0.1 },
+      dmgMul: 1.85, accMul: 1.38, spreadMul: 0.48, fireMul: 0.55, burstMul: 1.55, speedMul: 1.28, turnMul: 1.0, range: 48, react: 0.07 },
     { id: 'max', label: 'Max', desc: '极限挑战：枪法凶悍、反应极快',
-      dmgMul: 2.05, accMul: 1.48, spreadMul: 0.42, fireMul: 0.5, burstMul: 1.6, speedMul: 1.32, turnMul: 1.0, range: 48, react: 0.03 }
+      dmgMul: 2.3, accMul: 1.55, spreadMul: 0.34, fireMul: 0.42, burstMul: 1.8, speedMul: 1.4, turnMul: 1.0, range: 54, react: 0.02 }
   ];
 
   var WORLD_UP = new THREE.Vector3(0, 1, 0);
