@@ -41,7 +41,7 @@ First-person 3D scenes are rendered with Three.js, and you fight 5 AI opponents 
 - **Complete combat feedback**: recoil, crosshair spread, hit markers, kill notifications, muzzle flash, tracers, spark particles, red damage vignette, WebAudio synthesized sound effects
 - **Arena**: 60×60 arena + 17 covers / platforms / pillars, neon light strips and a grid floor
 - **HUD**: health and armor bars, ammo, score, timer, live minimap, kill feed
-- **Rules**: 3-minute deathmatch; you win at 50 kills and the enemies win at 15 kills; if time runs out, the enemies win (you lose)
+- **Rules**: 5-minute deathmatch; you win at 50 kills and the enemies win at 15 kills; if time runs out, the enemies win (you lose)
 - **Respawn protection**: after respawning you are invulnerable, invisible to enemies and move at 3× speed until you fire your first shot
 - **Sensitivity settings**: adjustable in both the start and pause menus, saved automatically in browser local storage
 
@@ -117,7 +117,7 @@ Three.js で一人称 3D シーンを描画し、5 体の AI 相手と 60×60 �
 - **充実した戦闘フィードバック**：リコイル、クロスヘアのブレ、ヒットマーカー、キル通知、マズルフラッシュ、曳光弾、スパークパーティクル、被弾時の赤い画面、WebAudio による合成効果音
 - **アリーナ**：60×60 のフィールド + 17 個の遮蔽物 / 台座 / 柱、ネオンライトとグリッド床
 - **HUD**：HP バーとアーマーバー、弾薬、スコア、タイマー、リアルタイムミニマップ、キルフィード
-- **ルール**：3 分間のデスマッチ。プレイヤーは 50 キル、敵は 15 キルで勝利。時間切れの場合は敵の勝利（プレイヤーの敗北）
+- **ルール**：5 分間のデスマッチ。プレイヤーは 50 キル、敵は 15 キルで勝利。時間切れの場合は敵の勝利（プレイヤーの敗北）
 - **リスポーン保護**：リスポーン後、最初の射撃を行うまで無敵・敵から不可視・移動速度 3 倍になります
 - **感度設定**：開始メニューとポーズメニューの両方で調整可能、ブラウザのローカルストレージに自動保存
 
@@ -193,7 +193,7 @@ Three.js 로 1인칭 3D 장면을 렌더링하며, 5명의 AI 상대와 60×60 �
 - **완성도 높은 전투 피드백**: 반동, 조준선 퍼짐, 히트 마커, 킬 알림, 총구 화염, 예광탄, 스파크 입자, 피격 시 붉은 화면, WebAudio 합성 효과음
 - **아레나**: 60×60 필드 + 17개 엄폐물 / 단상 / 기둥, 네온 조명과 그리드 바닥
 - **HUD**: 체력 및 방어구 바, 탄약, 점수, 타이머, 실시간 미니맵, 킬 피드
-- **규칙**: 3분 데스매치; 플레이어는 50킬, 적은 15킬 달성 시 승리; 시간이 끝나면 적의 승리(플레이어 패배)
+- **규칙**: 5분 데스매치; 플레이어는 50킬, 적은 15킬 달성 시 승리; 시간이 끝나면 적의 승리(플레이어 패배)
 - **리스폰 보호**: 리스폰 후 첫 사격을 할 때까지 무적, 적에게 보이지 않음, 이동 속도 3배가 적용됩니다
 - **감도 설정**: 시작 메뉴와 일시정지 메뉴 모두에서 조절 가능, 브라우저 로컬 저장소에 자동 저장
 
@@ -269,7 +269,7 @@ MIT
 - **完整的战斗反馈**：后坐力、准星散布、命中标记、击杀提示、枪口火焰、曳光弹、火花粒子、受击红屏、WebAudio 合成音效
 - **竞技场**：60×60 场地 + 17 个掩体 / 高台 / 立柱，霓虹灯带与网格地面
 - **HUD**：血条、护甲条、弹药、比分、倒计时、实时小地图、击杀播报
-- **规则**：3 分钟死斗，我方先达成 50 杀获胜、敌方先达成 15 杀获胜；时间耗尽则敌方胜利，我方失败
+- **规则**：5 分钟死斗，我方先达成 50 杀获胜、敌方先达成 15 杀获胜；时间耗尽则敌方胜利，我方失败
 - **复活保护**：复活后直到第一次开火前处于无敌、敌方不可见且移动速度 3 倍的状态
 - **灵敏度设置**：开始菜单与暂停菜单均可调节，自动保存到浏览器本地
 

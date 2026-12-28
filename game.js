@@ -40,7 +40,7 @@
   var PLAYER_TARGET_KILLS = 50;
   var BOT_TARGET_KILLS = 15;
   var RESPAWN_SPEED_MUL = 3;
-  var MATCH_TIME = 180;     // 秒
+  var MATCH_TIME = 300;     // 秒（5 分钟）
   var BOT_TURN_RATE = Math.PI / 2; // 敌方转向速度：180°/2 秒 = 90°/秒（弧度/秒）
   // 敌方开火条件：目标需在正面 ±60° 范围内才会被发现/转向；转向对准（正对玩家）后才能开火
   var BOT_FIRE_HALF_ANGLE = Math.PI / 3;
